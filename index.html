@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ASCII Glow Studio</title>
+    <title>ASCII Glow Studio Pro</title>
     <style>
         * {
             margin: 0;
@@ -21,17 +21,21 @@
             overflow: hidden;
             position: fixed;
             inset: 0;
+            touch-action: none; /* Tarayıcının kendi zoomunu kapatıp bizim özel zoom motorumuzu aktif eder */
         }
 
-        /* Tam ekran ortalanmış yüksek çözünürlüklü tuval */
         #mainCanvas {
             position: fixed;
             inset: 0;
             width: 100%;
             height: 100dvh;
-            object-fit: cover;
             display: block;
             z-index: 1;
+            cursor: grab;
+        }
+
+        #mainCanvas:active {
+            cursor: grabbing;
         }
 
         /* Karşılama Ekranı */
@@ -43,7 +47,7 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            background: radial-gradient(circle at center, #111 0%, #000 100%);
+            background: radial-gradient(circle at center, #121216 0%, #000000 100%);
             text-align: center;
             padding: 24px;
         }
@@ -60,61 +64,77 @@
         }
 
         .welcome-overlay p {
-            color: #888;
+            color: #8e8e98;
             font-size: 13px;
             margin-bottom: 24px;
-            max-width: 320px;
+            max-width: 340px;
+            line-height: 1.5;
         }
 
-        /* Üst Gizle Butonu */
+        /* Üst Kontroller */
         .top-controls {
             position: fixed;
             top: 14px;
+            left: 14px;
             right: 14px;
             z-index: 25;
             display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .top-group {
+            display: flex;
             gap: 8px;
+            pointer-events: auto;
         }
 
         .pill-btn {
-            background: rgba(15, 15, 15, 0.75);
+            background: rgba(15, 15, 18, 0.78);
             color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.22);
             padding: 8px 14px;
             border-radius: 20px;
             font-size: 12px;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            font-weight: 500;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .pill-btn:active {
+            transform: scale(0.95);
         }
 
         /* Alt Kontrol Paneli */
         .dock {
             position: fixed;
-            bottom: 18px;
+            bottom: 16px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 20;
-            background: rgba(12, 12, 14, 0.88);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background: rgba(12, 12, 15, 0.9);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(255, 255, 255, 0.16);
             padding: 12px 16px;
-            border-radius: 18px;
+            border-radius: 20px;
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
             align-items: center;
-            gap: 12px;
-            width: min(95vw, 720px);
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.95);
+            gap: 11px;
+            width: min(96vw, 780px);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.95);
             transition: opacity 0.25s ease, transform 0.25s ease;
         }
 
         .dock.hidden {
             opacity: 0;
             pointer-events: none;
-            transform: translate(-50%, 30px);
+            transform: translate(-50%, 35px);
         }
 
         .btn-white {
@@ -122,7 +142,7 @@
             color: #000000;
             border: none;
             padding: 10px 16px;
-            border-radius: 10px;
+            border-radius: 11px;
             font-weight: 700;
             font-size: 13px;
             cursor: pointer;
@@ -131,15 +151,15 @@
         .btn-dark {
             background: rgba(255, 255, 255, 0.14);
             color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 10px 15px;
-            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 10px 14px;
+            border-radius: 11px;
             font-weight: 600;
             font-size: 13px;
             cursor: pointer;
         }
 
-        .slider-box {
+        .input-box {
             display: flex;
             flex-direction: column;
             gap: 3px;
@@ -149,8 +169,25 @@
             letter-spacing: 0.5px;
         }
 
+        .input-box input[type="text"] {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            color: #fff;
+            padding: 7px 10px;
+            border-radius: 9px;
+            font-size: 13px;
+            width: 135px;
+            outline: none;
+            font-family: 'Courier New', "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", monospace;
+        }
+
+        .input-box input[type="text"]:focus {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
         input[type="range"] {
-            width: 82px;
+            width: 78px;
             accent-color: #ffffff;
         }
 
@@ -170,12 +207,17 @@
 
     <div class="welcome-overlay" id="welcomeScreen">
         <h1>ASCII GLOW STUDIO</h1>
-        <p>Fotoğrafını seç; yatay ışık parlaması ve sıkı kod dokusuyla tam ekran portreye dönüştürsün.</p>
+        <p>Fotoğrafını seç, istediğin ismi veya emojiyi yaz; iki parmağınla yakınlaştırıp tam ekran keşfet.</p>
         <button type="button" class="btn-white" id="startSelectBtn">Fotoğraf Seç</button>
     </div>
 
     <div class="top-controls">
-        <button type="button" class="pill-btn" id="toggleUiBtn">Menüyü Gizle</button>
+        <div class="top-group">
+            <button type="button" class="pill-btn" id="resetZoomBtn" style="display:none;">Sıfırla (1x)</button>
+        </div>
+        <div class="top-group">
+            <button type="button" class="pill-btn" id="toggleUiBtn">Menüyü Gizle</button>
+        </div>
     </div>
 
     <canvas id="mainCanvas"></canvas>
@@ -183,22 +225,27 @@
     <div class="dock" id="controlDock">
         <button type="button" class="btn-white" id="selectBtn">Fotoğraf Seç</button>
 
-        <div class="slider-box">
-            <label>Kod Sıklığı</label>
-            <input type="range" id="sizeSlider" min="4" max="11" step="1" value="5">
+        <div class="input-box">
+            <label>Yazı / Emoji</label>
+            <input type="text" id="customTextInput" placeholder="Örn: Xaliq 🔥" value="">
         </div>
 
-        <div class="slider-box">
+        <div class="input-box">
+            <label>Yazı Boyutu</label>
+            <input type="range" id="sizeSlider" min="4" max="14" step="1" value="6">
+        </div>
+
+        <div class="input-box">
             <label>Işık & Glow</label>
             <input type="range" id="glowSlider" min="0" max="100" value="65">
         </div>
 
-        <div class="slider-box">
+        <div class="input-box">
             <label>Kontrast</label>
             <input type="range" id="contrastSlider" min="1.0" max="2.4" step="0.1" value="1.5">
         </div>
 
-        <button type="button" class="btn-dark" id="downloadBtn">Resmi İndir</button>
+        <button type="button" class="btn-dark" id="downloadBtn">İndir</button>
     </div>
 
     <script>
@@ -208,16 +255,33 @@
         const welcomeScreen = document.getElementById('welcomeScreen');
         const mainCanvas = document.getElementById('mainCanvas');
         const ctx = mainCanvas.getContext('2d');
+        const customTextInput = document.getElementById('customTextInput');
         const sizeSlider = document.getElementById('sizeSlider');
         const glowSlider = document.getElementById('glowSlider');
         const contrastSlider = document.getElementById('contrastSlider');
         const downloadBtn = document.getElementById('downloadBtn');
         const toggleUiBtn = document.getElementById('toggleUiBtn');
+        const resetZoomBtn = document.getElementById('resetZoomBtn');
         const controlDock = document.getElementById('controlDock');
 
         let sourceImg = null;
-        // Attığın görseldeki gibi sıkı, teknik kod dokusu karakterleri
-        const CODE_STREAM = "01{}[]()<>=+-*/:;.,#@%&!?$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        // Yüksek çözünürlüklü render çıktısını tutan hafıza tuvali (Zoom sırasında anında akıcı görüntü verir)
+        const artBuffer = document.createElement('canvas');
+        const artCtx = artBuffer.getContext('2d');
+
+        // Varsayılan teknik kod karakterleri
+        const DEFAULT_STREAM = "01{}[]()<>=+-*/:;.,#@%&!?$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+        // Yakınlaştırma (Zoom) ve Kaydırma (Pan) Değişkenleri
+        let scale = 1;
+        let panX = 0;
+        let panY = 0;
+        let isDragging = false;
+        let startDragX = 0;
+        let startDragY = 0;
+        let initialPinchDist = 0;
+        let initialScale = 1;
+        let lastTapTime = 0;
 
         function pickImage() {
             fileInput.value = '';
@@ -237,7 +301,8 @@
                 img.onload = () => {
                     sourceImg = img;
                     welcomeScreen.classList.add('hidden');
-                    renderPortrait();
+                    resetTransform();
+                    generateArtBuffer();
                 };
                 img.src = ev.target.result;
             };
@@ -245,32 +310,55 @@
         });
 
         function setupSize() {
-            // Yüksek netlik için tam ekran çözünürlüğü (DPR destekli)
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
             mainCanvas.width = Math.floor(window.innerWidth * dpr);
             mainCanvas.height = Math.floor(window.innerHeight * dpr);
-            if (sourceImg) renderPortrait();
+            artBuffer.width = mainCanvas.width;
+            artBuffer.height = mainCanvas.height;
+            if (sourceImg) generateArtBuffer();
         }
 
         window.addEventListener('resize', setupSize);
         setupSize();
 
-        sizeSlider.addEventListener('input', () => sourceImg && renderPortrait());
-        glowSlider.addEventListener('input', () => sourceImg && renderPortrait());
-        contrastSlider.addEventListener('input', () => sourceImg && renderPortrait());
+        // Yazı veya ayar değiştiğinde sanatı yeniden oluştur
+        let typingTimer;
+        customTextInput.addEventListener('input', () => {
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => {
+                if (sourceImg) generateArtBuffer();
+            }, 120);
+        });
 
-        function renderPortrait() {
+        sizeSlider.addEventListener('input', () => sourceImg && generateArtBuffer());
+        glowSlider.addEventListener('input', () => sourceImg && generateArtBuffer());
+        contrastSlider.addEventListener('input', () => sourceImg && generateArtBuffer());
+
+        // Emojileri bozmadan tek tek ayıran modern Unicode ayrıştırıcı (Intl.Segmenter veya Array.from)
+        function splitGraphemes(str) {
+            if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+                const segmenter = new Intl.Segmenter('tr', { granularity: 'grapheme' });
+                return Array.from(segmenter.segment(str), s => s.segment);
+            }
+            return Array.from(str);
+        }
+
+        function generateArtBuffer() {
             if (!sourceImg) return;
 
-            const W = mainCanvas.width;
-            const H = mainCanvas.height;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const W = artBuffer.width;
+            const H = artBuffer.height;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
             const fontSize = parseInt(sizeSlider.value) * dpr;
             const glowStrength = parseInt(glowSlider.value) / 100;
             const contrast = parseFloat(contrastSlider.value);
 
-            // 1. Tam ekran orantılı yerleştirme (Cover)
+            // Kullanıcının girdiği özel metin / emoji
+            const rawText = customTextInput.value.trim();
+            const tokens = rawText.length > 0 ? splitGraphemes(rawText + " ") : splitGraphemes(DEFAULT_STREAM);
+
+            // 1. Tam Ekran Cover Oranlama
             const imgRatio = sourceImg.width / sourceImg.height;
             const canvasRatio = W / H;
             let dw, dh, ox, oy;
@@ -287,7 +375,6 @@
                 oy = 0;
             }
 
-            // Orijinal resmi okumak için yardımcı tuval
             const baseCanvas = document.createElement('canvas');
             baseCanvas.width = W;
             baseCanvas.height = H;
@@ -298,29 +385,32 @@
 
             const imgData = baseCtx.getImageData(0, 0, W, H).data;
 
-            // 2. Ana tuvali simsiyah yap
-            ctx.globalCompositeOperation = 'source-over';
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(0, 0, W, H);
+            // 2. Hafıza Tuvalini Temizle
+            artCtx.globalCompositeOperation = 'source-over';
+            artCtx.fillStyle = '#000000';
+            artCtx.fillRect(0, 0, W, H);
 
-            // 3. Alt katman: Çok hafif karanlık orijinal derinlik (Yüzün tanınmasını %100 garanti eder)
-            ctx.save();
-            ctx.globalAlpha = 0.22;
-            ctx.filter = `contrast(${contrast * 110}%) saturate(125%)`;
-            ctx.drawImage(baseCanvas, 0, 0);
-            ctx.restore();
+            // 3. Alt Katman: Hafif derinlik katmanı
+            artCtx.save();
+            artCtx.globalAlpha = 0.22;
+            artCtx.filter = `contrast(${contrast * 110}%) saturate(125%)`;
+            artCtx.drawImage(baseCanvas, 0, 0);
+            artCtx.restore();
 
-            // 4. Orta katman: Sıkı dizilmiş tam renkli kod karakterleri
+            // 4. Orta Katman: Özel Yazı / Emoji / Kod Dizilimi
             const asciiCanvas = document.createElement('canvas');
             asciiCanvas.width = W;
             asciiCanvas.height = H;
             const aCtx = asciiCanvas.getContext('2d');
 
-            aCtx.font = `bold ${fontSize}px 'Courier New', monospace`;
+            // Emoji destekli keskin monospace font
+            aCtx.font = `bold ${fontSize}px 'Courier New', "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", monospace`;
             aCtx.textBaseline = 'top';
 
-            const stepX = fontSize * 0.54; // Karakterleri yatayda sıkıştır
-            const stepY = fontSize * 0.92; // Satırları dikeyde sıkıştır
+            // Eğer emoji varsa yatay adımı biraz genişlet ki üst üste binmesin
+            const hasEmoji = /\p{Extended_Pictographic}/u.test(rawText);
+            const stepX = fontSize * (hasEmoji ? 0.72 : 0.56);
+            const stepY = fontSize * 0.94;
             let idx = 0;
 
             for (let y = 0; y < H; y += stepY) {
@@ -329,21 +419,13 @@
                     const py = Math.floor(y);
                     const p = (py * W + px) * 4;
 
-                    let r = imgData[p];
-                    let g = imgData[p + 1];
-                    let b = imgData[p + 2];
-
-                    // Siyahları ez, ışıkları ve ten renklerini canlı tut
-                    r = Math.pow(r / 255, contrast) * 255;
-                    g = Math.pow(g / 255, contrast) * 255;
-                    b = Math.pow(b / 255, contrast) * 255;
+                    let r = Math.pow(imgData[p] / 255, contrast) * 255;
+                    let g = Math.pow(imgData[p + 1] / 255, contrast) * 255;
+                    let b = Math.pow(imgData[p + 2] / 255, contrast) * 255;
 
                     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-                    // Karanlık arka planı tamamen siyah bırak
                     if (lum < 16) continue;
 
-                    // Çok parlak noktaları sıcak beyaz/altın patlamasına yaklaştır
                     if (lum > 185) {
                         r = Math.min(255, r * 1.25 + 25);
                         g = Math.min(255, g * 1.2 + 20);
@@ -351,39 +433,145 @@
                     }
 
                     aCtx.fillStyle = `rgb(${Math.floor(r)}, ${Math.floor(g)}, ${Math.floor(b)})`;
-                    const ch = CODE_STREAM[(idx + Math.floor(y)) % CODE_STREAM.length];
-                    aCtx.fillText(ch, x, y);
+                    const token = tokens[idx % tokens.length];
+                    aCtx.fillText(token, x, y);
                     idx++;
                 }
             }
 
-            // Kod katmanını ana tuvale bas
-            ctx.drawImage(asciiCanvas, 0, 0);
+            artCtx.drawImage(asciiCanvas, 0, 0);
 
-            // 5. Üst katman: Attığın görseldeki YATAY IŞIK İZİ (Horizontal Bloom / Anamorphic Streak)
+            // 5. Üst Katman: Yatay Işık İzi (Anamorphic Glow)
             if (glowStrength > 0) {
-                // Sadece parlak alanları yakalayan maske
                 const brightCanvas = document.createElement('canvas');
                 brightCanvas.width = Math.floor(W / 4);
                 brightCanvas.height = Math.floor(H / 4);
                 const bCtx = brightCanvas.getContext('2d');
                 bCtx.drawImage(asciiCanvas, 0, 0, brightCanvas.width, brightCanvas.height);
 
-                // Yatay ışık yayılımı (Photoshop Motion Blur + Screen Blend efekti)
-                ctx.save();
-                ctx.globalCompositeOperation = 'screen';
-                ctx.globalAlpha = glowStrength * 0.85;
-                ctx.filter = `blur(${Math.round(14 * dpr)}px) brightness(1.5) saturate(1.4)`;
-                // Yatayda hafifçe genişleterek çiz (attığın görseldeki yatay ışık çizgilerini verir)
-                ctx.drawImage(brightCanvas, -W * 0.04, 0, W * 1.08, H);
+                artCtx.save();
+                artCtx.globalCompositeOperation = 'screen';
+                artCtx.globalAlpha = glowStrength * 0.85;
+                artCtx.filter = `blur(${Math.round(14 * dpr)}px) brightness(1.5) saturate(1.4)`;
+                artCtx.drawImage(brightCanvas, -W * 0.04, 0, W * 1.08, H);
 
-                // İkinci keskin yatay ışık hüzmesi
-                ctx.globalAlpha = glowStrength * 0.55;
-                ctx.filter = `blur(${Math.round(4 * dpr)}px) brightness(1.7)`;
-                ctx.drawImage(brightCanvas, -W * 0.02, 0, W * 1.04, H);
-                ctx.restore();
+                artCtx.globalAlpha = glowStrength * 0.55;
+                artCtx.filter = `blur(${Math.round(4 * dpr)}px) brightness(1.7)`;
+                artCtx.drawImage(brightCanvas, -W * 0.02, 0, W * 1.04, H);
+                artCtx.restore();
             }
+
+            drawViewport();
         }
+
+        // Yakınlaştırma ve Kaydırma Uygulanarak Ekrana Çizim
+        function drawViewport() {
+            const W = mainCanvas.width;
+            const H = mainCanvas.height;
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.save();
+            ctx.translate(W / 2 + panX, H / 2 + panY);
+            ctx.scale(scale, scale);
+            ctx.translate(-W / 2, -H / 2);
+            ctx.drawImage(artBuffer, 0, 0);
+            ctx.restore();
+
+            resetZoomBtn.style.display = (scale > 1.02 || Math.abs(panX) > 5 || Math.abs(panY) > 5) ? 'inline-block' : 'none';
+        }
+
+        function resetTransform() {
+            scale = 1;
+            panX = 0;
+            panY = 0;
+            if (sourceImg) drawViewport();
+        }
+
+        resetZoomBtn.addEventListener('click', resetTransform);
+
+        // --- DOKUNMATİK (PINCH-TO-ZOOM & PAN) KONTROLLERİ ---
+        mainCanvas.addEventListener('touchstart', (e) => {
+            if (!sourceImg) return;
+
+            // Çift dokunma ile zoom sıfırlama
+            const now = Date.now();
+            if (e.touches.length === 1 && now - lastTapTime < 280) {
+                resetTransform();
+                lastTapTime = 0;
+                return;
+            }
+            lastTapTime = now;
+
+            if (e.touches.length === 1) {
+                isDragging = true;
+                startDragX = e.touches[0].clientX - panX;
+                startDragY = e.touches[0].clientY - panY;
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                initialPinchDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                initialScale = scale;
+            }
+        }, { passive: false });
+
+        mainCanvas.addEventListener('touchmove', (e) => {
+            if (!sourceImg) return;
+            e.preventDefault();
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+            if (e.touches.length === 1 && isDragging && scale > 1) {
+                panX = (e.touches[0].clientX - startDragX) * dpr;
+                panY = (e.touches[0].clientY - startDragY) * dpr;
+                drawViewport();
+            } else if (e.touches.length === 2 && initialPinchDist > 0) {
+                const currentDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                scale = Math.min(Math.max(1, initialScale * (currentDist / initialPinchDist)), 8);
+                if (scale === 1) { panX = 0; panY = 0; }
+                drawViewport();
+            }
+        }, { passive: false });
+
+        mainCanvas.addEventListener('touchend', () => {
+            isDragging = false;
+            initialPinchDist = 0;
+        });
+
+        // --- MASAÜSTÜ FARE TEKERLEĞİ ZOOM & SÜRÜKLEME ---
+        mainCanvas.addEventListener('wheel', (e) => {
+            if (!sourceImg) return;
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+            scale = Math.min(Math.max(1, scale * zoomFactor), 8);
+            if (scale === 1) { panX = 0; panY = 0; }
+            drawViewport();
+        }, { passive: false });
+
+        mainCanvas.addEventListener('mousedown', (e) => {
+            if (!sourceImg || scale <= 1) return;
+            isDragging = true;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+            startDragX = e.clientX - (panX / dpr);
+            startDragY = e.clientY - (panY / dpr);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+            panX = (e.clientX - startDragX) * dpr;
+            panY = (e.clientY - startDragY) * dpr;
+            drawViewport();
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+        mainCanvas.addEventListener('dblclick', resetTransform);
 
         // Menüyü Gizle / Göster
         toggleUiBtn.addEventListener('click', () => {
@@ -392,24 +580,23 @@
             toggleUiBtn.textContent = hidden ? 'Menüyü Göster' : 'Menüyü Gizle';
         });
 
-        // Mobil ve Masaüstü Sorunsuz İndirme (toBlob yöntemi)
+        // HD İndirme
         downloadBtn.addEventListener('click', () => {
             if (!sourceImg) return;
             downloadBtn.textContent = 'Hazırlanıyor...';
 
             mainCanvas.toBlob((blob) => {
-                downloadBtn.textContent = 'Resmi İndir';
+                downloadBtn.textContent = 'İndir';
                 if (!blob) return;
 
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `ascii-glow-${Date.now()}.png`;
+                a.download = `ascii-art-${Date.now()}.png`;
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
 
-                // iOS Safari'de doğrudan indirme engellenirse resmi yeni sekmede açar (basılı tutup kaydedebilirsin)
                 setTimeout(() => {
                     if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
                         window.open(url, '_blank');
