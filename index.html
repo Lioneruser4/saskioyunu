@@ -3,441 +3,327 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IG Dork Explorer | Instagram Arama Aracı</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>Code Art - Tam Ekran Kod Portresi</title>
     <style>
-        :root {
-            --bg-dark: #09090b;
-            --card-bg: rgba(24, 24, 27, 0.75);
-            --border-color: rgba(255, 255, 255, 0.08);
-            --text-main: #fafafa;
-            --text-muted: #a1a1aa;
-            --ig-gradient: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
-        }
-
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Inter', sans-serif;
         }
 
         body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
+            background-color: #050505;
+            color: #ffffff;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Tam ekran çıktı tuvali */
+        #asciiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: block;
+            z-index: 1;
+        }
+
+        /* Şık yüzen kontrol paneli */
+        .controls {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            background: rgba(15, 15, 15, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 14px 22px;
+            border-radius: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .controls.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, 20px);
+        }
+
+        .control-group {
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background-image: 
-                radial-gradient(circle at 15% 20%, rgba(220, 39, 67, 0.15) 0%, transparent 40%),
-                radial-gradient(circle at 85% 80%, rgba(188, 24, 136, 0.15) 0%, transparent 40%);
+            gap: 4px;
+            font-size: 11px;
+            color: #aaa;
         }
 
-        .container {
-            width: 100%;
-            max-width: 720px;
-            background: var(--card-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--border-color);
-            border-radius: 24px;
-            padding: 36px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .logo-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            background: var(--ig-gradient);
-            margin-bottom: 16px;
-            box-shadow: 0 10px 25px rgba(220, 39, 67, 0.35);
-        }
-
-        .logo-badge svg {
-            width: 30px;
-            height: 30px;
-            fill: white;
-        }
-
-        h1 {
-            font-size: 1.75rem;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            margin-bottom: 8px;
-        }
-
-        .subtitle {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-        }
-
-        .search-box {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 20px;
-            position: relative;
-        }
-
-        .input-wrapper {
-            position: relative;
-            flex: 1;
-        }
-
-        .at-symbol {
-            position: absolute;
-            left: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-muted);
-            font-weight: 600;
-            font-size: 1.1rem;
-        }
-
-        input[type="text"] {
-            width: 100%;
-            padding: 16px 16px 16px 40px;
-            background: rgba(9, 9, 11, 0.8);
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            color: white;
-            font-size: 1rem;
-            outline: none;
-            transition: all 0.25s ease;
-        }
-
-        input[type="text"]:focus {
-            border-color: #dc2743;
-            box-shadow: 0 0 0 3px rgba(220, 39, 67, 0.2);
-        }
-
-        button.search-btn {
-            padding: 0 28px;
-            background: var(--ig-gradient);
-            border: none;
-            border-radius: 14px;
-            color: white;
-            font-weight: 600;
-            font-size: 1rem;
-            cursor: pointer;
-            transition: transform 0.2s ease, opacity 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            white-space: nowrap;
-        }
-
-        button.search-btn:hover {
-            opacity: 0.92;
-            transform: translateY(-1px);
-        }
-
-        button.search-btn:active {
-            transform: translateY(0);
-        }
-
-        .dork-preview {
-            background: rgba(0, 0, 0, 0.45);
-            border: 1px dashed rgba(255, 255, 255, 0.15);
-            border-radius: 12px;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 24px;
-            font-size: 0.88rem;
-        }
-
-        .dork-code {
-            font-family: 'Courier New', monospace;
-            color: #f472b6;
-            word-break: break-all;
-        }
-
-        .copy-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: none;
-            color: var(--text-main);
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-size: 0.8rem;
-            cursor: pointer;
-            transition: background 0.2s;
-            margin-left: 10px;
-            flex-shrink: 0;
-        }
-
-        .copy-btn:hover {
-            background: rgba(255, 255, 255, 0.16);
-        }
-
-        .filters-label {
-            font-size: 0.82rem;
-            color: var(--text-muted);
-            margin-bottom: 10px;
-            display: block;
-            font-weight: 500;
-        }
-
-        .quick-filters {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 10px;
-            margin-bottom: 24px;
-        }
-
-        .filter-chip {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 10px 14px;
-            border-radius: 12px;
-            font-size: 0.85rem;
-            cursor: pointer;
-            text-align: left;
-            transition: all 0.2s ease;
-        }
-
-        .filter-chip:hover, .filter-chip.active {
-            background: rgba(220, 39, 67, 0.15);
-            border-color: rgba(220, 39, 67, 0.5);
-        }
-
-        .filter-chip span {
-            display: block;
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            margin-top: 3px;
-        }
-
-        .history-section {
-            border-top: 1px solid var(--border-color);
-            padding-top: 18px;
+        input[type="file"] {
             display: none;
         }
 
-        .history-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-            font-size: 0.82rem;
-            color: var(--text-muted);
-        }
-
-        .clear-history {
-            color: #f87171;
-            background: none;
+        .btn {
+            background: #ffffff;
+            color: #000000;
             border: none;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 13px;
             cursor: pointer;
-            font-size: 0.78rem;
+            transition: 0.2s;
+            font-family: system-ui, -apple-system, sans-serif;
         }
 
-        .history-tags {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
+        .btn:hover {
+            background: #dcdcdc;
+            transform: scale(1.03);
         }
 
-        .history-tag {
-            background: rgba(255, 255, 255, 0.06);
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        input[type="text"] {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            width: 140px;
+        }
+
+        input[type="range"] {
+            accent-color: #ffffff;
             cursor: pointer;
-            transition: background 0.2s;
+            width: 90px;
         }
 
-        .history-tag:hover {
-            background: rgba(255, 255, 255, 0.14);
+        /* Sağ üstte paneli gizle/göster butonu */
+        .toggle-ui {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            z-index: 20;
+            background: rgba(15, 15, 15, 0.6);
+            color: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            backdrop-filter: blur(8px);
         }
 
-        @media (max-width: 540px) {
-            .container {
-                padding: 24px 18px;
-            }
-            .search-box {
-                flex-direction: column;
-            }
-            button.search-btn {
-                padding: 15px;
-                justify-content: center;
-            }
+        .toggle-ui:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Başlangıç karşılama ekranı */
+        .welcome {
+            position: fixed;
+            z-index: 5;
+            text-align: center;
+            pointer-events: none;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        .welcome h1 {
+            font-size: 22px;
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+            color: #fff;
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <div class="header">
-            <div class="logo-badge">
-                <svg viewBox="0 0 24 24">
-                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                </svg>
-            </div>
-            <h1>Instagram Google Dork Arama</h1>
-            <p class="subtitle">Kullanıcı adını gir, Google üzerinde indekslenmiş tüm izleri tek tıkla bul.</p>
+    <div class="welcome" id="welcomeText">
+        <h1>CODE MOSAIC STUDIO</h1>
+        <p>Aşağıdan bir fotoğraf seçerek tam ekran kod sanatına dönüştür</p>
+    </div>
+
+    <button class="toggle-ui" id="toggleBtn" title="Menüyü Gizle/Göster (H)">Menüyü Gizle</button>
+
+    <canvas id="asciiCanvas"></canvas>
+
+    <div class="controls" id="controlPanel">
+        <label class="btn">
+            Fotoğraf Seç
+            <input type="file" id="imageInput" accept="image/*">
+        </label>
+
+        <div class="control-group">
+            <label>Detay (Piksel Boyutu)</label>
+            <input type="range" id="densitySlider" min="5" max="18" value="8">
         </div>
 
-        <form id="searchForm" class="search-box">
-            <div class="input-wrapper">
-                <span class="at-symbol">@</span>
-                <input type="text" id="usernameInput" placeholder="Örn: xaliq" autocomplete="off" required>
-            </div>
-            <button type="submit" class="search-btn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                Google'da Ara
-            </button>
-        </form>
-
-        <div class="dork-preview">
-            <span class="dork-code" id="dorkOutput">site:instagram.com "xaliq"</span>
-            <button type="button" class="copy-btn" id="copyBtn">Kopyala</button>
+        <div class="control-group">
+            <label>Parlaklık / Kontrast</label>
+            <input type="range" id="contrastSlider" min="0.8" max="2.5" step="0.1" value="1.4">
         </div>
 
-        <span class="filters-label">Arama Modu Seç (Otomatik Dork Güncellenir):</span>
-        <div class="quick-filters">
-            <button type="button" class="filter-chip active" data-mode="exact">
-                Tam Eşleşme
-                <span>site:instagram.com "user"</span>
-            </button>
-            <button type="button" class="filter-chip" data-mode="profile">
-                Sadece Profil
-                <span>site:instagram.com/user</span>
-            </button>
-            <button type="button" class="filter-chip" data-mode="mentions">
-                Etiket & Bahsetme
-                <span>site:instagram.com "@user"</span>
-            </button>
-            <button type="button" class="filter-chip" data-mode="reels">
-                Reels & Gönderiler
-                <span>site:instagram.com/p/ "user"</span>
-            </button>
+        <div class="control-group">
+            <label>Kod Metni</label>
+            <input type="text" id="customText" value="01{}<>/*#=+;:." placeholder="Kod karakterleri...">
         </div>
 
-        <div class="history-section" id="historySection">
-            <div class="history-header">
-                <span>Son Aramalar</span>
-                <button type="button" class="clear-history" id="clearHistory">Temizle</button>
-            </div>
-            <div class="history-tags" id="historyTags"></div>
-        </div>
+        <button class="btn btn-secondary" id="downloadBtn">PNG İndir</button>
     </div>
 
     <script>
-        const usernameInput = document.getElementById('usernameInput');
-        const dorkOutput = document.getElementById('dorkOutput');
-        const searchForm = document.getElementById('searchForm');
-        const copyBtn = document.getElementById('copyBtn');
-        const filterChips = document.querySelectorAll('.filter-chip');
-        const historySection = document.getElementById('historySection');
-        const historyTags = document.getElementById('historyTags');
-        const clearHistoryBtn = document.getElementById('clearHistory');
+        const canvas = document.getElementById('asciiCanvas');
+        const ctx = canvas.getContext('2d');
+        const imageInput = document.getElementById('imageInput');
+        const densitySlider = document.getElementById('densitySlider');
+        const contrastSlider = document.getElementById('contrastSlider');
+        const customTextInput = document.getElementById('customText');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const controlPanel = document.getElementById('controlPanel');
+        const welcomeText = document.getElementById('welcomeText');
 
-        let currentMode = 'exact';
-        let searchHistory = JSON.parse(localStorage.getItem('ig_dork_history')) || [];
+        let currentImage = null;
 
-        function buildDorkQuery(rawUser, mode) {
-            const cleanUser = rawUser.trim().replace(/^@+/, '') || 'xaliq';
-            switch (mode) {
-                case 'profile':
-                    return `site:instagram.com/${cleanUser}`;
-                case 'mentions':
-                    return `site:instagram.com "@${cleanUser}"`;
-                case 'reels':
-                    return `(site:instagram.com/p/ OR site:instagram.com/reel/) "${cleanUser}"`;
-                case 'exact':
-                default:
-                    return `site:instagram.com "${cleanUser}"`;
+        // Tuvali tam ekran boyutuna ayarla
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if (currentImage) {
+                renderAscii();
             }
         }
 
-        function updatePreview() {
-            const query = buildDorkQuery(usernameInput.value, currentMode);
-            dorkOutput.textContent = query;
-        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
 
-        usernameInput.addEventListener('input', updatePreview);
+        // Fotoğraf yüklendiğinde
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
 
-        filterChips.forEach(chip => {
-            chip.addEventListener('click', () => {
-                filterChips.forEach(c => c.classList.remove('active'));
-                chip.classList.add('active');
-                currentMode = chip.dataset.mode;
-                updatePreview();
-            });
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    currentImage = img;
+                    welcomeText.style.display = 'none';
+                    renderAscii();
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
         });
 
-        copyBtn.addEventListener('click', () => {
-            navigator.clipboard.writeText(dorkOutput.textContent);
-            const originalText = copyBtn.textContent;
-            copyBtn.textContent = 'Kopyalandı!';
-            setTimeout(() => copyBtn.textContent = originalText, 1500);
-        });
+        // Ayarlar değiştikçe canlı güncelle
+        densitySlider.addEventListener('input', () => currentImage && renderAscii());
+        contrastSlider.addEventListener('input', () => currentImage && renderAscii());
+        customTextInput.addEventListener('input', () => currentImage && renderAscii());
 
-        function renderHistory() {
-            if (searchHistory.length === 0) {
-                historySection.style.display = 'none';
-                return;
+        // Ana Kod Sanatı Render Fonksiyonu
+        function renderAscii() {
+            if (!currentImage) return;
+
+            const cellSize = parseInt(densitySlider.value); // Karakter boyutu
+            const contrast = parseFloat(contrastSlider.value);
+            const codeChars = customTextInput.value.length > 0 ? customTextInput.value : "01";
+
+            // Arka planı simsiyah yap
+            ctx.fillStyle = '#050505';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Fotoğrafı ekrana orantılı sığdır (Cover efekti)
+            const imgRatio = currentImage.width / currentImage.height;
+            const screenRatio = canvas.width / canvas.height;
+            let drawWidth, drawHeight, offsetX, offsetY;
+
+            if (screenRatio > imgRatio) {
+                drawWidth = canvas.width;
+                drawHeight = canvas.width / imgRatio;
+                offsetX = 0;
+                offsetY = (canvas.height - drawHeight) / 2;
+            } else {
+                drawHeight = canvas.height;
+                drawWidth = canvas.height * imgRatio;
+                offsetX = (canvas.width - drawWidth) / 2;
+                offsetY = 0;
             }
-            historySection.style.display = 'block';
-            historyTags.innerHTML = '';
-            searchHistory.forEach(user => {
-                const tag = document.createElement('span');
-                tag.className = 'history-tag';
-                tag.textContent = `@${user}`;
-                tag.addEventListener('click', () => {
-                    usernameInput.value = user;
-                    updatePreview();
-                    executeSearch(user);
-                });
-                historyTags.appendChild(tag);
-            });
+
+            // Piksel verisi okumak için geçici görünmez tuval
+            const offCanvas = document.createElement('canvas');
+            const offCtx = offCanvas.getContext('2d');
+            offCanvas.width = canvas.width;
+            offCanvas.height = canvas.height;
+            offCtx.drawImage(currentImage, offsetX, offsetY, drawWidth, drawHeight);
+
+            const imageData = offCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+            ctx.font = `bold ${cellSize}px 'Courier New', monospace`;
+            ctx.textBaseline = 'top';
+
+            let charIndex = 0;
+
+            for (let y = 0; y < canvas.height; y += cellSize) {
+                for (let x = 0; x < canvas.width; x += cellSize * 0.65) {
+                    const px = Math.floor(x);
+                    const py = Math.floor(y);
+                    const pos = (py * canvas.width + px) * 4;
+
+                    let r = imageData[pos];
+                    let g = imageData[pos + 1];
+                    let b = imageData[pos + 2];
+
+                    // Kontrast ve parlaklık artırma (TikTok/Reels efekti gibi parlaması için)
+                    r = Math.min(255, r * contrast);
+                    g = Math.min(255, g * contrast);
+                    b = Math.min(255, b * contrast);
+
+                    // Parlaklık hesapla
+                    const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+
+                    // Çok karanlık pikselleri çizme (derinlik katar)
+                    if (brightness > 22) {
+                        ctx.fillStyle = `rgb(${Math.floor(r)}, ${Math.floor(g)}, ${Math.floor(b)})`;
+                        const char = codeChars[charIndex % codeChars.length];
+                        ctx.fillText(char, x, y);
+                        charIndex++;
+                    }
+                }
+            }
         }
 
-        function saveToHistory(user) {
-            const clean = user.trim().replace(/^@+/, '');
-            if (!clean) return;
-            searchHistory = [clean, ...searchHistory.filter(u => u.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
-            localStorage.setItem('ig_dork_history', JSON.stringify(searchHistory));
-            renderHistory();
-        }
-
-        function executeSearch(userVal) {
-            const query = buildDorkQuery(userVal, currentMode);
-            const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
-            saveToHistory(userVal);
-            window.open(googleUrl, '_blank', 'noopener,noreferrer');
-        }
-
-        searchForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (!usernameInput.value.trim()) return;
-            executeSearch(usernameInput.value);
+        // Menüyü gizle / göster (Tam ekran video kaydı alırken çok işe yarar)
+        toggleBtn.addEventListener('click', () => {
+            controlPanel.classList.toggle('hidden');
+            toggleBtn.textContent = controlPanel.classList.contains('hidden') ? 'Menüyü Göster' : 'Menüyü Gizle';
         });
 
-        clearHistoryBtn.addEventListener('click', () => {
-            searchHistory = [];
-            localStorage.removeItem('ig_dork_history');
-            renderHistory();
+        // Yüksek çözünürlüklü PNG olarak kaydet
+        downloadBtn.addEventListener('click', () => {
+            if (!currentImage) return;
+            const link = document.createElement('a');
+            link.download = 'code-art.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
         });
-
-        renderHistory();
     </script>
 </body>
 </html>
