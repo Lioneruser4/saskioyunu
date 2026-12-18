@@ -1,512 +1,1110 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Full Code Art</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpusAZ — Tarayıcı İçi AI Altyazı Stüdyosu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#09090b',
+                            900: '#121216',
+                            800: '#1c1c22',
+                            700: '#272730',
+                            accent: '#facc15',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & Montserrat (for bold Hormozi-style captions) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', sans-serif;
         }
-
-        html, body {
-            width: 100%;
-            height: 100dvh;
-            background: #000000;
-            color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            overflow: hidden;
-            position: fixed;
-            inset: 0;
-            touch-action: none;
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
         }
-
-        #canvas {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100dvh;
-            display: block;
-            z-index: 1;
+        ::-webkit-scrollbar-track {
+            background: #121216;
         }
-
-        /* Karşılama Ekranı */
-        .welcome {
-            position: fixed;
-            inset: 0;
-            z-index: 10;
-            background: #000000;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 24px;
+        ::-webkit-scrollbar-thumb {
+            background: #272730;
+            border-radius: 9999px;
         }
-
-        .welcome.hidden { display: none; }
-
-        .welcome h1 {
-            font-family: 'Courier New', monospace;
-            font-size: 22px;
-            letter-spacing: 3px;
-            margin-bottom: 10px;
-            color: #fff;
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
         }
-
-        .welcome p {
-            color: #888;
-            font-size: 13px;
-            margin-bottom: 24px;
-            max-width: 320px;
-            line-height: 1.5;
-        }
-
-        /* Üst Kontroller */
-        .top-bar {
-            position: fixed;
-            top: 14px;
-            left: 14px;
-            right: 14px;
-            z-index: 25;
-            display: flex;
-            justify-content: space-between;
-            pointer-events: none;
-        }
-
-        .pill {
-            pointer-events: auto;
-            background: rgba(15, 15, 18, 0.85);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            padding: 8px 14px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            cursor: pointer;
-        }
-
-        /* Alt Kontrol Paneli */
-        .dock {
-            position: fixed;
-            bottom: 16px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 20;
-            background: rgba(12, 12, 15, 0.92);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            padding: 12px 14px;
-            border-radius: 18px;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            width: min(95vw, 720px);
-            transition: opacity 0.25s, transform 0.25s;
-        }
-
-        .dock.hidden {
-            opacity: 0;
-            pointer-events: none;
-            transform: translate(-50%, 30px);
-        }
-
-        .btn-main {
-            background: #ffffff;
-            color: #000000;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .btn-save {
-            background: #00e5ff;
-            color: #000000;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .field {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            font-size: 10px;
-            color: #aaa;
-            text-transform: uppercase;
-        }
-
-        .field input[type="text"] {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            color: #fff;
-            padding: 7px 9px;
-            border-radius: 8px;
-            font-size: 13px;
-            width: 135px;
-            outline: none;
-            font-family: 'Courier New', "Apple Color Emoji", "Segoe UI Emoji", monospace;
-        }
-
+        /* Range Input Styling */
         input[type="range"] {
-            width: 75px;
-            accent-color: #ffffff;
+            -webkit-appearance: none;
+            background: transparent;
+            cursor: pointer;
         }
-
-        /* Garanti Kayıt Penceresi */
-        .save-modal {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            background: rgba(0, 0, 0, 0.95);
-            display: none;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            text-align: center;
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #272730;
+            height: 6px;
+            border-radius: 9999px;
         }
-
-        .save-modal.open { display: flex; }
-
-        .save-modal img {
-            max-width: 90%;
-            max-height: 72dvh;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            margin-bottom: 14px;
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            margin-top: -5px;
+            background-color: #facc15;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(250, 204, 21, 0.5);
         }
-
-        .save-modal p {
-            font-size: 13px;
-            color: #ccc;
-            margin-bottom: 14px;
-        }
-
-        #fileInput {
-            position: fixed;
-            top: -100px;
-            opacity: 0;
-            width: 1px;
-            height: 1px;
+        .dropzone-active {
+            border-color: #facc15 !important;
+            background-color: rgba(250, 204, 21, 0.08) !important;
         }
     </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
 
-    <input type="file" id="fileInput" accept="image/*">
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-studio-700 bg-studio-900/90 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-600 flex items-center justify-center text-black shadow-lg shadow-yellow-500/20">
+                    <i data-lucide="sparkles" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight leading-none flex items-center gap-2">
+                        OpusAZ <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-yellow-400/15 text-yellow-400 border border-yellow-400/30 font-semibold">100% Tarayıcı</span>
+                    </h1>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">Sunucusuz & Ücretsiz AI Altyazı Stüdyosu (GitHub Pages)</p>
+                </div>
+            </div>
 
-    <div class="welcome" id="welcome">
-        <h1>&lt;FULL_CODE_ART /&gt;</h1>
-        <p>Fotoğraf seç; arka planda hiçbir resim olmadan, sadece saf renkli kod satırlarıyla portreni oluştursun.</p>
-        <button type="button" class="btn-main" id="btnStart">Fotoğraf Seç</button>
-    </div>
+            <!-- Stepper Indicator (Desktop) -->
+            <div class="hidden md:flex items-center gap-2 text-xs font-medium">
+                <span id="step-1-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-400/15 text-yellow-400 border border-yellow-400/30">
+                    <span class="w-4 h-4 rounded-full bg-yellow-400 text-black flex items-center justify-center text-[10px] font-bold">1</span> Video Yükle
+                </span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-600"></i>
+                <span id="step-2-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-800 text-zinc-400 border border-studio-700">
+                    <span class="w-4 h-4 rounded-full bg-studio-700 text-zinc-300 flex items-center justify-center text-[10px] font-bold">2</span> Altyazı Oluştur
+                </span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-600"></i>
+                <span id="step-3-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-800 text-zinc-400 border border-studio-700">
+                    <span class="w-4 h-4 rounded-full bg-studio-700 text-zinc-300 flex items-center justify-center text-[10px] font-bold">3</span> Düzenle
+                </span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-600"></i>
+                <span id="step-4-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-800 text-zinc-400 border border-studio-700">
+                    <span class="w-4 h-4 rounded-full bg-studio-700 text-zinc-300 flex items-center justify-center text-[10px] font-bold">4</span> İndir
+                </span>
+            </div>
 
-    <div class="top-bar">
-        <button type="button" class="pill" id="btnReset" style="display:none;">Sıfırla (1x)</button>
-        <div style="flex:1"></div>
-        <button type="button" class="pill" id="btnHide">Menüyü Gizle</button>
-    </div>
-
-    <canvas id="canvas"></canvas>
-
-    <div class="dock" id="dock">
-        <button type="button" class="btn-main" id="btnSelect">Fotoğraf</button>
-
-        <div class="field">
-            <label>Kod / İsim</label>
-            <input type="text" id="textInput" placeholder="Boş = Gerçek Kod">
+            <div class="flex items-center gap-2">
+                <button id="btn-export-video" disabled class="flex items-center gap-2 px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 disabled:opacity-40 disabled:cursor-not-allowed text-black font-semibold text-xs sm:text-sm transition-all shadow-lg shadow-yellow-400/20">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Altyazılı Videoyu İndir</span>
+                    <span class="sm:hidden">İndir</span>
+                </button>
+            </div>
         </div>
+    </header>
 
-        <div class="field">
-            <label>Kod Boyutu</label>
-            <input type="range" id="sizeRange" min="4" max="14" value="6">
-        </div>
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-        <div class="field">
-            <label>Renk Gücü</label>
-            <input type="range" id="glowRange" min="1.0" max="2.2" step="0.1" value="1.5">
-        </div>
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-        <button type="button" class="btn-save" id="btnDownload">İndir</button>
-    </div>
+        <!-- LEFT COLUMN: Video Canvas Preview & Playback Controls -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            <!-- Upload / Canvas Stage -->
+            <div class="relative bg-studio-900 border border-studio-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col items-center justify-center min-h-[380px] sm:min-h-[480px]">
+                
+                <!-- Drag & Drop Overlay (Visible when no video loaded) -->
+                <div id="upload-dropzone" class="w-full h-full min-h-[380px] sm:min-h-[480px] p-8 flex flex-col items-center justify-center text-center border-2 border-dashed border-studio-700 rounded-2xl transition-all cursor-pointer hover:border-yellow-400/60 hover:bg-studio-800/40">
+                    <input type="file" id="video-input" accept="video/mp4,video/quicktime,video/webm,video/*" class="hidden">
+                    <div class="w-16 h-16 rounded-2xl bg-studio-800 border border-studio-700 flex items-center justify-center mb-4 text-yellow-400 shadow-inner">
+                        <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+                    </div>
+                    <h2 class="text-lg font-bold text-white mb-1">Videonuzu buraya sürükleyin</h2>
+                    <p class="text-sm text-zinc-400 max-w-sm mb-5">MP4, MOV veya WebM (9:16 Reels/TikTok/Shorts ve 16:9 yatay videolar desteklenir). Videonuz cihazınızdan dışarı gönderilmez.</p>
+                    <button type="button" onclick="document.getElementById('video-input').click()" class="px-5 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-600 text-sm font-semibold text-white transition flex items-center gap-2">
+                        <i data-lucide="folder-open" class="w-4 h-4 text-yellow-400"></i>
+                        Bilgisayardan Video Seç
+                    </button>
+                </div>
 
-    <div class="save-modal" id="saveModal">
-        <p>Galeriye kaydetmek için görsele <b>basılı tut → Fotoğraflara Kaydet</b> yapabilirsin:</p>
-        <img id="previewImg" alt="Kod Resmi">
-        <div style="display:flex; gap:10px;">
-            <a id="directDownloadLink" class="btn-save" style="text-decoration:none;" download="full-code-art.png">Dosya İndir</a>
-            <button type="button" class="btn-main" id="closeModal">Kapat</button>
-        </div>
-    </div>
+                <!-- Hidden Source Video Element -->
+                <video id="source-video" class="hidden" playsinline crossorigin="anonymous"></video>
 
-    <script>
-        const fileInput = document.getElementById('fileInput');
-        const btnStart = document.getElementById('btnStart');
-        const btnSelect = document.getElementById('btnSelect');
-        const welcome = document.getElementById('welcome');
-        const canvas = document.getElementById('canvas');
+                <!-- Canvas Preview Container -->
+                <div id="canvas-wrapper" class="hidden relative w-full h-full flex items-center justify-center bg-black p-2 sm:p-4 max-h-[65vh]">
+                    <canvas id="preview-canvas" class="max-w-full max-h-[60vh] rounded-xl shadow-2xl object-contain"></canvas>
+                    
+                    <!-- Export Recording Overlay -->
+                    <div id="export-overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20 rounded-2xl">
+                        <div class="w-14 h-14 rounded-full border-4 border-yellow-400/20 border-t-yellow-400 animate-spin mb-4"></div>
+                        <h3 class="text-lg font-bold text-white">Video Altyazıyla Birleştiriliyor...</h3>
+                        <p class="text-sm text-zinc-400 mt-1 max-w-xs">Lütfen bu sekmeyi kapatmayın. Video gerçek zamanlı olarak kaydediliyor.</p>
+                        <div class="w-64 bg-studio-800 h-2.5 rounded-full overflow-hidden mt-5 border border-studio-700">
+                            <div id="export-progress-bar" class="bg-yellow-400 h-full transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                        <span id="export-progress-text" class="text-xs font-mono text-yellow-400 mt-2">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Playback Controls Bar -->
+            <div id="playback-controls" class="bg-studio-900 border border-studio-700 rounded-2xl p-3 sm:p-4 flex flex-col gap-3 opacity-50 pointer-events-none transition-opacity">
+                <div class="flex items-center gap-3">
+                    <span id="current-time" class="text-xs font-mono text-zinc-400 w-10 text-right">00:00</span>
+                    <input type="range" id="timeline-scrubber" min="0" max="100" value="0" step="0.01" class="flex-1">
+                    <span id="total-time" class="text-xs font-mono text-zinc-400 w-10">00:00</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-play-pause" class="w-10 h-10 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black flex items-center justify-center transition shadow">
+                            <i data-lucide="play" class="w-5 h-5 fill-black ml-0.5"></i>
+                        </button>
+                        <button id="btn-mute" class="w-10 h-10 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-zinc-300 flex items-center justify-center transition">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="document.getElementById('video-input').click()" class="px-3 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs font-medium text-zinc-300 transition flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Video Değiştir
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Transcription Control Panel -->
+            <div class="bg-studio-900 border border-studio-700 rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-5 h-5 text-yellow-400"></i>
+                        <h3 class="font-semibold text-sm sm:text-base">AI Konuşma Tanıma (Whisper)</h3>
+                    </div>
+                    <span id="ai-status-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-studio-800 text-zinc-400 border border-studio-700">Hazır</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1.5 font-medium">Konuşma Dili</label>
+                        <select id="language-select" class="w-full bg-studio-800 border border-studio-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-400">
+                            <option value="az" selected>🇦🇿 Azərbaycan dili (az) — Önerilen</option>
+                            <option value="tr">🇹🇷 Türkçe (tr)</option>
+                            <option value="en">🇬🇧 English (en)</option>
+                            <option value="ru">🇷🇺 Русский (ru)</option>
+                            <option value="auto">🌐 Otomatik Algıla</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1.5 font-medium">Whisper Modeli</label>
+                        <select id="model-select" class="w-full bg-studio-800 border border-studio-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-400">
+                            <option value="Xenova/whisper-small" selected>Whisper Small (Azerbaycan dili için en iyi)</option>
+                            <option value="Xenova/whisper-base">Whisper Base (Hızlı / Orta Doğruluk)</option>
+                            <option value="Xenova/whisper-tiny">Whisper Tiny (Çok Hızlı / Düşük RAM)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="btn-transcribe" disabled class="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-black font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-yellow-400/15">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    Otomatik Altyazı Oluştur
+                </button>
+
+                <!-- AI Progress Bar & Log -->
+                <div id="ai-progress-container" class="hidden flex-col gap-2 bg-studio-950 border border-studio-800 rounded-xl p-3">
+                    <div class="flex items-center justify-between text-xs">
+                        <span id="ai-progress-label" class="text-zinc-300 font-medium truncate pr-2">Model indiriliyor...</span>
+                        <span id="ai-progress-percent" class="font-mono text-yellow-400 shrink-0">0%</span>
+                    </div>
+                    <div class="w-full bg-studio-800 h-2 rounded-full overflow-hidden">
+                        <div id="ai-progress-bar" class="bg-yellow-400 h-full transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Tabs for Interactive Caption Editor & OpusClip Styling -->
+        <aside class="lg:col-span-5 flex flex-col gap-4">
+            <div class="bg-studio-900 border border-studio-700 rounded-2xl flex flex-col h-full max-h-[82vh] overflow-hidden shadow-xl">
+                <!-- Tab Header -->
+                <div class="flex border-b border-studio-700 bg-studio-950/50 p-1.5 gap-1.5">
+                    <button id="tab-editor" class="flex-1 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-studio-800 text-yellow-400 shadow">
+                        <i data-lucide="file-text" class="w-4 h-4"></i> Metin Düzenleyici
+                    </button>
+                    <button id="tab-style" class="flex-1 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition">
+                        <i data-lucide="palette" class="w-4 h-4"></i> OpusClip Stili
+                    </button>
+                </div>
+
+                <!-- TAB 1: Interactive Caption Editor -->
+                <div id="panel-editor" class="flex-1 flex flex-col overflow-hidden">
+                    <div class="p-3 border-b border-studio-700 flex items-center justify-between gap-2 bg-studio-900">
+                        <span id="word-count-badge" class="text-xs text-zinc-400 font-medium">0 kelime</span>
+                        <div class="flex items-center gap-1.5">
+                            <input type="file" id="srt-import-input" accept=".srt" class="hidden">
+                            <button onclick="document.getElementById('srt-import-input').click()" title=".SRT İçe Aktar" class="px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-700 text-xs text-zinc-300 flex items-center gap-1 transition">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> SRT Yükle
+                            </button>
+                            <button id="btn-export-srt" disabled title=".SRT İndir" class="px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 disabled:opacity-40 border border-studio-700 text-xs text-zinc-300 flex items-center gap-1 transition">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> SRT İndir
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="caption-list" class="flex-1 overflow-y-auto p-3 space-y-2">
+                        <div class="h-full min-h-[260px] flex flex-col items-center justify-center text-center p-6 text-zinc-500">
+                            <i data-lucide="subtitles" class="w-10 h-10 mb-3 opacity-40"></i>
+                            <p class="text-sm font-medium text-zinc-400">Henüz altyazı yok</p>
+                            <p class="text-xs mt-1 max-w-xs">Bir video yükleyip <strong class="text-zinc-300">Otomatik Altyazı Oluştur</strong> butonuna tıklayın veya mevcut bir <strong class="text-zinc-300">.srt</strong> dosyası yükleyin.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: OpusClip Styling Controls -->
+                <div id="panel-style" class="hidden flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+                    <!-- Active Highlight Color -->
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-300 mb-2.5">Aktif Kelime Rengi (Vurgu)</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button data-highlight="#FACC15" class="highlight-swatch active h-10 rounded-xl bg-[#FACC15] border-2 border-white shadow-lg flex items-center justify-center text-black font-bold text-xs">Sarı</button>
+                            <button data-highlight="#4ADE80" class="highlight-swatch h-10 rounded-xl bg-[#4ADE80] border-2 border-transparent opacity-80 hover:opacity-100 flex items-center justify-center text-black font-bold text-xs">Yeşil</button>
+                            <button data-highlight="#22D3EE" class="highlight-swatch h-10 rounded-xl bg-[#22D3EE] border-2 border-transparent opacity-80 hover:opacity-100 flex items-center justify-center text-black font-bold text-xs">Mavi</button>
+                            <button data-highlight="#F472B6" class="highlight-swatch h-10 rounded-xl bg-[#F472B6] border-2 border-transparent opacity-80 hover:opacity-100 flex items-center justify-center text-black font-bold text-xs">Pembe</button>
+                        </div>
+                    </div>
+
+                    <!-- Normal Text Color -->
+                    <div class="flex items-center justify-between gap-3">
+                        <label class="text-xs font-semibold text-zinc-300">Normal Metin Rengi</label>
+                        <input type="color" id="style-text-color" value="#FFFFFF" class="w-10 h-8 rounded-lg bg-studio-800 border border-studio-700 cursor-pointer p-0.5">
+                    </div>
+
+                    <!-- Font Size -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="font-semibold text-zinc-300">Yazı Boyutu</span>
+                            <span id="val-font-size" class="font-mono text-yellow-400">6.5%</span>
+                        </div>
+                        <input type="range" id="style-font-size" min="3.5" max="11" step="0.5" value="6.5" class="w-full">
+                    </div>
+
+                    <!-- Vertical Position (Y %) -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="font-semibold text-zinc-300">Dikey Konum (Y %)</span>
+                            <span id="val-pos-y" class="font-mono text-yellow-400">78%</span>
+                        </div>
+                        <input type="range" id="style-pos-y" min="15" max="90" step="1" value="78" class="w-full">
+                    </div>
+
+                    <!-- Words per Group -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="font-semibold text-zinc-300">Satır Başına Kelime</span>
+                            <span id="val-words-per-line" class="font-mono text-yellow-400">3 kelime</span>
+                        </div>
+                        <input type="range" id="style-words-per-line" min="2" max="6" step="1" value="3" class="w-full">
+                    </div>
+
+                    <!-- Toggles -->
+                    <div class="space-y-3 pt-2 border-t border-studio-800">
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <span class="text-xs font-semibold text-zinc-300">BÜYÜK HARF (Uppercase)</span>
+                            <input type="checkbox" id="style-uppercase" checked class="w-4 h-4 accent-yellow-400 rounded">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <span class="text-xs font-semibold text-zinc-300">Koyu Arka Plan Kutusu (Pill)</span>
+                            <input type="checkbox" id="style-bg-pill" class="w-4 h-4 accent-yellow-400 rounded">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer">
+                            <span class="text-xs font-semibold text-zinc-300">Zıplama Efekti (Pop Scale)</span>
+                            <input type="checkbox" id="style-pop-animation" checked class="w-4 h-4 accent-yellow-400 rounded">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Main Application Script (ESM Module for @xenova/transformers) -->
+    <script type="module">
+        import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+
+        // Configure Transformers.js for browser / GitHub Pages environment
+        env.allowLocalModels = false;
+        env.useBrowserCache = true;
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // --- Application State ---
+        const state = {
+            videoFile: null,
+            videoUrl: null,
+            isPlaying: false,
+            isExporting: false,
+            transcriber: null,
+            loadedModelName: null,
+            words: [], // Array of { id, text, start, end }
+            style: {
+                highlightColor: '#FACC15',
+                textColor: '#FFFFFF',
+                fontSizePercent: 6.5, // relative to canvas height
+                posYPercent: 78,
+                wordsPerGroup: 3,
+                uppercase: true,
+                bgPill: false,
+                popAnimation: true,
+            }
+        };
+
+        // --- DOM Elements ---
+        const dropzone = document.getElementById('upload-dropzone');
+        const videoInput = document.getElementById('video-input');
+        const videoEl = document.getElementById('source-video');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+        const canvas = document.getElementById('preview-canvas');
         const ctx = canvas.getContext('2d');
-        const textInput = document.getElementById('textInput');
-        const sizeRange = document.getElementById('sizeRange');
-        const glowRange = document.getElementById('glowRange');
-        const btnDownload = document.getElementById('btnDownload');
-        const btnHide = document.getElementById('btnHide');
-        const btnReset = document.getElementById('btnReset');
-        const dock = document.getElementById('dock');
-        const saveModal = document.getElementById('saveModal');
-        const previewImg = document.getElementById('previewImg');
-        const directDownloadLink = document.getElementById('directDownloadLink');
-        const closeModal = document.getElementById('closeModal');
 
-        let img = null;
-        // Yüksek çözünürlüklü saf kod tuvali (zoom yapınca harfler bozulmaz)
-        const buffer = document.createElement('canvas');
-        const bCtx = buffer.getContext('2d');
+        const playbackControls = document.getElementById('playback-controls');
+        const btnPlayPause = document.getElementById('btn-play-pause');
+        const btnMute = document.getElementById('btn-mute');
+        const scrubber = document.getElementById('timeline-scrubber');
+        const currentTimeEl = document.getElementById('current-time');
+        const totalTimeEl = document.getElementById('total-time');
 
-        // Gerçek programlama kodu akışı (Boş bırakılırsa bu kodlarla resmi yazar)
-        const REAL_CODE = "function render(px,py){const rgb=getPixel(px,py);if(rgb.lum>18){draw(0x1F,rgb);}return true;}const matrix=[0,1,0,1];for(let i=0;i<len;i++){emit(code[i]);}";
+        const btnTranscribe = document.getElementById('btn-transcribe');
+        const languageSelect = document.getElementById('language-select');
+        const modelSelect = document.getElementById('model-select');
+        const aiStatusBadge = document.getElementById('ai-status-badge');
+        const aiProgressContainer = document.getElementById('ai-progress-container');
+        const aiProgressLabel = document.getElementById('ai-progress-label');
+        const aiProgressPercent = document.getElementById('ai-progress-percent');
+        const aiProgressBar = document.getElementById('ai-progress-bar');
 
-        // Zoom & Pan
-        let scale = 1, panX = 0, panY = 0;
-        let dragging = false, startX = 0, startY = 0, pinchDist = 0, startScale = 1, lastTap = 0;
+        const captionList = document.getElementById('caption-list');
+        const wordCountBadge = document.getElementById('word-count-badge');
+        const btnExportSrt = document.getElementById('btn-export-srt');
+        const srtImportInput = document.getElementById('srt-import-input');
+        const btnExportVideo = document.getElementById('btn-export-video');
+        const exportOverlay = document.getElementById('export-overlay');
+        const exportProgressBar = document.getElementById('export-progress-bar');
+        const exportProgressText = document.getElementById('export-progress-text');
 
-        function openPicker() {
-            fileInput.value = '';
-            fileInput.click();
-        }
+        // Tabs
+        const tabEditor = document.getElementById('tab-editor');
+        const tabStyle = document.getElementById('tab-style');
+        const panelEditor = document.getElementById('panel-editor');
+        const panelStyle = document.getElementById('panel-style');
 
-        btnStart.addEventListener('click', openPicker);
-        btnSelect.addEventListener('click', openPicker);
-
-        fileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const loaded = new Image();
-                loaded.onload = () => {
-                    img = loaded;
-                    welcome.classList.add('hidden');
-                    resetView();
-                    buildPureCodeArt();
-                };
-                loaded.src = ev.target.result;
+        // --- Helper: Toast Notifications ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-studio-800 border-studio-600 text-white',
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-red-950/95 border-red-500/50 text-red-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200'
             };
-            reader.readAsDataURL(file);
-        });
-
-        function resize() {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.floor(window.innerWidth * dpr);
-            canvas.height = Math.floor(window.innerHeight * dpr);
-            buffer.width = canvas.width;
-            buffer.height = canvas.height;
-            if (img) buildPureCodeArt();
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto border rounded-xl p-3.5 text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-md transition-all duration-300 ${colors[type]}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 4500);
         }
 
-        window.addEventListener('resize', resize);
-        resize();
-
-        let timer;
-        textInput.addEventListener('input', () => {
-            clearTimeout(timer);
-            timer = setTimeout(() => img && buildPureCodeArt(), 150);
-        });
-        sizeRange.addEventListener('input', () => img && buildPureCodeArt());
-        glowRange.addEventListener('input', () => img && buildPureCodeArt());
-
-        function getTokens(str) {
-            if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-                return Array.from(new Intl.Segmenter('tr', { granularity: 'grapheme' }).segment(str), s => s.segment);
-            }
-            return Array.from(str);
+        function formatTime(seconds) {
+            if (!isFinite(seconds) || seconds < 0) return '00:00';
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
-        function buildPureCodeArt() {
-            if (!img) return;
-            const W = buffer.width;
-            const H = buffer.height;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-            const fontSize = parseInt(sizeRange.value) * dpr;
-            const colorBoost = parseFloat(glowRange.value);
-            const raw = textInput.value.trim();
-            const tokens = raw.length > 0 ? getTokens(raw + " ") : getTokens(REAL_CODE);
-
-            // Tam ekran (Cover) oranında gizli piksel okuma
-            const imgR = img.width / img.height;
-            const scrR = W / H;
-            let dw, dh, ox, oy;
-            if (scrR > imgR) {
-                dw = W; dh = W / imgR; ox = 0; oy = (H - dh) / 2;
-            } else {
-                dh = H; dw = H * imgR; ox = (W - dw) / 2; oy = 0;
-            }
-
-            const srcCanvas = document.createElement('canvas');
-            srcCanvas.width = W;
-            srcCanvas.height = H;
-            const sCtx = srcCanvas.getContext('2d');
-            sCtx.fillStyle = '#000';
-            sCtx.fillRect(0, 0, W, H);
-            sCtx.drawImage(img, ox, oy, dw, dh);
-            const data = sCtx.getImageData(0, 0, W, H).data;
-
-            // 1. Zemin TAMAMEN SİMSİYAH (Arka planda sıfır resim, sıfır kutu)
-            bCtx.fillStyle = '#000000';
-            bCtx.fillRect(0, 0, W, H);
-
-            // 2. Sadece saf renkli kod karakterleri çizilir
-            bCtx.font = `bold ${fontSize}px 'Courier New', "Apple Color Emoji", "Segoe UI Emoji", monospace`;
-            bCtx.textBaseline = 'top';
-
-            const hasEmoji = /\p{Extended_Pictographic}/u.test(raw);
-            const stepX = fontSize * (hasEmoji ? 0.72 : 0.56);
-            const stepY = fontSize * 0.92;
-            let idx = 0;
-
-            for (let y = 0; y < H; y += stepY) {
-                for (let x = 0; x < W; x += stepX) {
-                    const px = Math.floor(x);
-                    const py = Math.floor(y);
-                    const i = (py * W + px) * 4;
-
-                    let r = data[i];
-                    let g = data[i + 1];
-                    let b = data[i + 2];
-
-                    // Karanlık yerleri tamamen siyah bırak (kod yazma), ışık alan yerleri canlı renkle yaz
-                    const rawLum = 0.299 * r + 0.587 * g + 0.114 * b;
-                    if (rawLum < 22) continue;
-
-                    // Renkleri canlı ve parlak tut
-                    r = Math.min(255, Math.pow(r / 255, 1.15) * 255 * colorBoost);
-                    g = Math.min(255, Math.pow(g / 255, 1.15) * 255 * colorBoost);
-                    b = Math.min(255, Math.pow(b / 255, 1.15) * 255 * colorBoost);
-
-                    bCtx.fillStyle = `rgb(${Math.floor(r)}, ${Math.floor(g)}, ${Math.floor(b)})`;
-                    bCtx.fillText(tokens[idx % tokens.length], x, y);
-                    idx++;
+        function setStepActive(stepNum) {
+            for (let i = 1; i <= 4; i++) {
+                const badge = document.getElementById(`step-${i}-badge`);
+                if (!badge) continue;
+                if (i <= stepNum) {
+                    badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-yellow-400/15 text-yellow-400 border border-yellow-400/30';
+                    badge.querySelector('span').className = 'w-4 h-4 rounded-full bg-yellow-400 text-black flex items-center justify-center text-[10px] font-bold';
+                } else {
+                    badge.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-800 text-zinc-400 border border-studio-700';
+                    badge.querySelector('span').className = 'w-4 h-4 rounded-full bg-studio-700 text-zinc-300 flex items-center justify-center text-[10px] font-bold';
                 }
             }
-
-            renderScreen();
         }
 
-        function renderScreen() {
-            const W = canvas.width;
-            const H = canvas.height;
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(0, 0, W, H);
+        // --- Tab Switching ---
+        tabEditor.addEventListener('click', () => {
+            tabEditor.className = 'flex-1 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-studio-800 text-yellow-400 shadow';
+            tabStyle.className = 'flex-1 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition';
+            panelEditor.classList.remove('hidden');
+            panelStyle.classList.add('hidden');
+        });
+        tabStyle.addEventListener('click', () => {
+            tabStyle.className = 'flex-1 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 bg-studio-800 text-yellow-400 shadow';
+            tabEditor.className = 'flex-1 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition';
+            panelStyle.classList.remove('hidden');
+            panelEditor.classList.add('hidden');
+        });
 
-            ctx.save();
-            ctx.translate(W / 2 + panX, H / 2 + panY);
-            ctx.scale(scale, scale);
-            ctx.translate(-W / 2, -H / 2);
-            ctx.drawImage(buffer, 0, 0);
-            ctx.restore();
+        // --- Styling Controls Binding ---
+        document.querySelectorAll('.highlight-swatch').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.highlight-swatch').forEach(b => {
+                    b.classList.remove('border-white', 'active');
+                    b.classList.add('border-transparent', 'opacity-80');
+                });
+                btn.classList.add('border-white', 'active');
+                btn.classList.remove('border-transparent', 'opacity-80');
+                state.style.highlightColor = btn.dataset.highlight;
+                renderCanvasFrame();
+            });
+        });
 
-            btnReset.style.display = (scale > 1.02 || Math.abs(panX) > 4 || Math.abs(panY) > 4) ? 'block' : 'none';
+        document.getElementById('style-text-color').addEventListener('input', e => {
+            state.style.textColor = e.target.value;
+            renderCanvasFrame();
+        });
+        document.getElementById('style-font-size').addEventListener('input', e => {
+            state.style.fontSizePercent = parseFloat(e.target.value);
+            document.getElementById('val-font-size').textContent = `${e.target.value}%`;
+            renderCanvasFrame();
+        });
+        document.getElementById('style-pos-y').addEventListener('input', e => {
+            state.style.posYPercent = parseInt(e.target.value, 10);
+            document.getElementById('val-pos-y').textContent = `${e.target.value}%`;
+            renderCanvasFrame();
+        });
+        document.getElementById('style-words-per-line').addEventListener('input', e => {
+            state.style.wordsPerGroup = parseInt(e.target.value, 10);
+            document.getElementById('val-words-per-line').textContent = `${e.target.value} kelime`;
+            renderCanvasFrame();
+        });
+        document.getElementById('style-uppercase').addEventListener('change', e => {
+            state.style.uppercase = e.target.checked;
+            renderCanvasFrame();
+        });
+        document.getElementById('style-bg-pill').addEventListener('change', e => {
+            state.style.bgPill = e.target.checked;
+            renderCanvasFrame();
+        });
+        document.getElementById('style-pop-animation').addEventListener('change', e => {
+            state.style.popAnimation = e.target.checked;
+            renderCanvasFrame();
+        });
+
+        // --- Drag & Drop / Video Loading ---
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropzone.addEventListener(evt, e => {
+                e.preventDefault();
+                dropzone.classList.add('dropzone-active');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, e => {
+                e.preventDefault();
+                dropzone.classList.remove('dropzone-active');
+            });
+        });
+        dropzone.addEventListener('drop', e => {
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('video/')) {
+                handleVideoFile(file);
+            } else {
+                showToast('Lütfen geçerli bir video dosyası (MP4, MOV, WebM) seçin.', 'error');
+            }
+        });
+        videoInput.addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) handleVideoFile(file);
+        });
+
+        function handleVideoFile(file) {
+            if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+            state.videoFile = file;
+            state.videoUrl = URL.createObjectURL(file);
+            state.words = [];
+            renderCaptionList();
+
+            videoEl.src = state.videoUrl;
+            videoEl.load();
+
+            videoEl.onloadedmetadata = () => {
+                canvas.width = videoEl.videoWidth || 1080;
+                canvas.height = videoEl.videoHeight || 1920;
+
+                dropzone.classList.add('hidden');
+                canvasWrapper.classList.remove('hidden');
+                playbackControls.classList.remove('opacity-50', 'pointer-events-none');
+                btnTranscribe.disabled = false;
+                btnExportVideo.disabled = false;
+
+                scrubber.max = videoEl.duration;
+                scrubber.value = 0;
+                totalTimeEl.textContent = formatTime(videoEl.duration);
+                currentTimeEl.textContent = '00:00';
+
+                setStepActive(2);
+                videoEl.currentTime = 0;
+                renderCanvasFrame();
+                showToast(`Video yüklendi: ${file.name}`, 'success');
+            };
         }
 
-        function resetView() {
-            scale = 1; panX = 0; panY = 0;
-            if (img) renderScreen();
+        // --- Video Playback Controls ---
+        btnPlayPause.addEventListener('click', () => {
+            if (videoEl.paused || videoEl.ended) {
+                videoEl.play();
+            } else {
+                videoEl.pause();
+            }
+        });
+
+        videoEl.addEventListener('play', () => {
+            state.isPlaying = true;
+            btnPlayPause.innerHTML = '<i data-lucide="pause" class="w-5 h-5 fill-black"></i>';
+            lucide.createIcons();
+            requestAnimationFrame(renderLoop);
+        });
+
+        videoEl.addEventListener('pause', () => {
+            state.isPlaying = false;
+            btnPlayPause.innerHTML = '<i data-lucide="play" class="w-5 h-5 fill-black ml-0.5"></i>';
+            lucide.createIcons();
+            renderCanvasFrame();
+        });
+
+        videoEl.addEventListener('timeupdate', () => {
+            scrubber.value = videoEl.currentTime;
+            currentTimeEl.textContent = formatTime(videoEl.currentTime);
+            highlightActiveEditorWord(videoEl.currentTime);
+        });
+
+        btnMute.addEventListener('click', () => {
+            videoEl.muted = !videoEl.muted;
+            btnMute.innerHTML = videoEl.muted
+                ? '<i data-lucide="volume-x" class="w-4 h-4 text-red-400"></i>'
+                : '<i data-lucide="volume-2" class="w-4 h-4"></i>';
+            lucide.createIcons();
+        });
+
+        scrubber.addEventListener('input', () => {
+            videoEl.currentTime = parseFloat(scrubber.value);
+            renderCanvasFrame();
+        });
+
+        function renderLoop() {
+            if (!state.isPlaying && !state.isExporting) return;
+            renderCanvasFrame();
+            requestAnimationFrame(renderLoop);
         }
 
-        btnReset.addEventListener('click', resetView);
+        // --- OpusClip Style Canvas Rendering ---
+        function renderCanvasFrame() {
+            if (!videoEl.videoWidth) return;
+            const w = canvas.width;
+            const h = canvas.height;
 
-        // Dokunmatik Zoom & Kaydırma
-        canvas.addEventListener('touchstart', (e) => {
-            if (!img) return;
-            const now = Date.now();
-            if (e.touches.length === 1 && now - lastTap < 280) {
-                resetView();
-                lastTap = 0;
+            // Draw video frame
+            ctx.drawImage(videoEl, 0, 0, w, h);
+
+            if (state.words.length === 0) return;
+
+            const currentTime = videoEl.currentTime;
+            const groupSize = state.style.wordsPerGroup;
+
+            // Find active word index
+            let activeIndex = -1;
+            for (let i = 0; i < state.words.length; i++) {
+                if (currentTime >= state.words[i].start && currentTime <= state.words[i].end) {
+                    activeIndex = i;
+                    break;
+                }
+            }
+            // If slightly between words, check if close to a group
+            if (activeIndex === -1) {
+                for (let i = 0; i < state.words.length; i++) {
+                    if (currentTime >= state.words[i].start && currentTime <= state.words[i].end + 0.35) {
+                        activeIndex = i;
+                        break;
+                    }
+                }
+            }
+            if (activeIndex === -1) return;
+
+            const groupIndex = Math.floor(activeIndex / groupSize);
+            const groupStart = groupIndex * groupSize;
+            const groupWords = state.words.slice(groupStart, groupStart + groupSize);
+
+            const fontSize = Math.round((h * state.style.fontSizePercent) / 100);
+            ctx.font = `900 ${fontSize}px 'Montserrat', 'Inter', sans-serif`;
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'left';
+
+            const spaceWidth = fontSize * 0.32;
+            const displayWords = groupWords.map((wObj, idx) => {
+                const text = state.style.uppercase ? wObj.text.toLocaleUpperCase('az') : wObj.text;
+                const isActive = (groupStart + idx) === activeIndex;
+                return { text, isActive, width: ctx.measureText(text).width };
+            });
+
+            const totalLineWidth = displayWords.reduce((acc, w) => acc + w.width, 0) + spaceWidth * (displayWords.length - 1);
+            const maxLineWidth = w * 0.88;
+
+            // Wrap into 2 lines if needed
+            let lines = [displayWords];
+            if (totalLineWidth > maxLineWidth && displayWords.length > 1) {
+                const mid = Math.ceil(displayWords.length / 2);
+                lines = [displayWords.slice(0, mid), displayWords.slice(mid)];
+            }
+
+            const lineHeight = fontSize * 1.25;
+            const centerY = (h * state.style.posYPercent) / 100;
+            const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
+
+            // Optional Background Pill
+            if (state.style.bgPill) {
+                const pillPadX = fontSize * 0.5;
+                const pillPadY = fontSize * 0.35;
+                const maxW = Math.max(...lines.map(line =>
+                    line.reduce((acc, wd) => acc + wd.width, 0) + spaceWidth * (line.length - 1)
+                ));
+                const boxW = maxW + pillPadX * 2;
+                const boxH = lines.length * lineHeight + pillPadY;
+                ctx.save();
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                roundRect(ctx, (w - boxW) / 2, centerY - boxH / 2, boxW, boxH, fontSize * 0.35);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Draw each line & word
+            lines.forEach((line, lIdx) => {
+                const lineWidth = line.reduce((acc, wd) => acc + wd.width, 0) + spaceWidth * (line.length - 1);
+                let cursorX = (w - lineWidth) / 2;
+                const y = startY + lIdx * lineHeight;
+
+                line.forEach(word => {
+                    const wordCenterX = cursorX + word.width / 2;
+                    ctx.save();
+                    ctx.translate(wordCenterX, y);
+
+                    if (word.isActive && state.style.popAnimation) {
+                        ctx.scale(1.12, 1.12);
+                    }
+
+                    // Drop shadow
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+                    ctx.shadowBlur = fontSize * 0.25;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = fontSize * 0.08;
+
+                    // Thick black stroke outline (OpusClip style)
+                    ctx.lineWidth = Math.max(4, fontSize * 0.16);
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineJoin = 'round';
+                    ctx.miterLimit = 2;
+                    ctx.strokeText(word.text, -word.width / 2, 0);
+
+                    // Fill text
+                    ctx.fillStyle = word.isActive ? state.style.highlightColor : state.style.textColor;
+                    ctx.fillText(word.text, -word.width / 2, 0);
+                    ctx.restore();
+
+                    cursorX += word.width + spaceWidth;
+                });
+            });
+        }
+
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        // --- Audio Extraction (16kHz Mono Float32Array for Whisper) ---
+        async function extractAudioFromVideo(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+            // Convert to mono Float32Array
+            const length = audioBuffer.length;
+            const mono = new Float32Array(length);
+            const numChannels = audioBuffer.numberOfChannels;
+            for (let ch = 0; ch < numChannels; ch++) {
+                const channelData = audioBuffer.getChannelData(ch);
+                for (let i = 0; i < length; i++) {
+                    mono[i] += channelData[i] / numChannels;
+                }
+            }
+            await audioCtx.close();
+            return mono;
+        }
+
+        // --- AI Transcription with Whisper ---
+        btnTranscribe.addEventListener('click', async () => {
+            if (!state.videoFile) return;
+
+            const modelName = modelSelect.value;
+            const lang = languageSelect.value;
+
+            btnTranscribe.disabled = true;
+            aiProgressContainer.classList.remove('hidden');
+            aiProgressContainer.classList.add('flex');
+            aiStatusBadge.textContent = 'İşleniyor...';
+            aiStatusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-yellow-400/20 text-yellow-400 border border-yellow-400/40 animate-pulse';
+
+            try {
+                // 1. Load model if not loaded or changed
+                if (!state.transcriber || state.loadedModelName !== modelName) {
+                    aiProgressLabel.textContent = `Model yükleniyor (${modelName})... İlk seferde önbelleğe alınır.`;
+                    aiProgressBar.style.width = '5%';
+                    aiProgressPercent.textContent = '5%';
+
+                    state.transcriber = await pipeline('automatic-speech-recognition', modelName, {
+                        progress_callback: (data) => {
+                            if (data.status === 'progress' && data.progress) {
+                                const pct = Math.round(data.progress);
+                                aiProgressLabel.textContent = `İndiriliyor: ${data.file || modelName}`;
+                                aiProgressBar.style.width = `${pct}%`;
+                                aiProgressPercent.textContent = `${pct}%`;
+                            }
+                        }
+                    });
+                    state.loadedModelName = modelName;
+                }
+
+                // 2. Extract Audio
+                aiProgressLabel.textContent = 'Videonun sesi çıkartılıyor (16kHz)...';
+                aiProgressBar.style.width = '50%';
+                aiProgressPercent.textContent = '50%';
+
+                let audioData;
+                try {
+                    audioData = await extractAudioFromVideo(state.videoFile);
+                } catch (audioErr) {
+                    throw new Error('Videoda ses izi bulunamadı veya çözümlenemedi.');
+                }
+
+                // 3. Transcribe with word timestamps
+                aiProgressLabel.textContent = 'Konuşma yazıya dökülüyor (lütfen bekleyin)...';
+                aiProgressBar.style.width = '75%';
+                aiProgressPercent.textContent = '75%';
+
+                const options = {
+                    chunk_length_s: 30,
+                    stride_length_s: 5,
+                    return_timestamps: 'word',
+                };
+                if (lang !== 'auto') {
+                    options.language = lang;
+                    options.task = 'transcribe';
+                }
+
+                const output = await state.transcriber(audioData, options);
+
+                // Parse word timestamps
+                const newWords = [];
+                if (output.chunks && output.chunks.length > 0) {
+                    output.chunks.forEach((chunk, idx) => {
+                        const text = (chunk.text || '').trim();
+                        if (!text) return;
+                        const start = chunk.timestamp[0] ?? (idx > 0 ? newWords[newWords.length - 1].end : 0);
+                        const end = chunk.timestamp[1] ?? (start + 0.4);
+                        newWords.push({
+                            id: `w-${idx}`,
+                            text,
+                            start: Number(start.toFixed(2)),
+                            end: Number(end.toFixed(2))
+                        });
+                    });
+                } else if (output.text) {
+                    // Fallback if word timestamps unavailable
+                    const rawWords = output.text.trim().split(/\s+/);
+                    const avgDur = Math.max(0.25, videoEl.duration / Math.max(1, rawWords.length));
+                    rawWords.forEach((t, idx) => {
+                        newWords.push({
+                            id: `w-${idx}`,
+                            text: t,
+                            start: Number((idx * avgDur).toFixed(2)),
+                            end: Number(((idx + 1) * avgDur).toFixed(2))
+                        });
+                    });
+                }
+
+                state.words = newWords;
+                renderCaptionList();
+                renderCanvasFrame();
+
+                aiProgressBar.style.width = '100%';
+                aiProgressPercent.textContent = '100%';
+                aiProgressLabel.textContent = `Tamamlandı! ${state.words.length} kelime oluşturuldu.`;
+                aiStatusBadge.textContent = 'Hazır';
+                aiStatusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                btnExportSrt.disabled = state.words.length === 0;
+
+                setStepActive(3);
+                showToast('Altyazılar başarıyla oluşturuldu! Hataları sağ panelden düzeltebilirsiniz.', 'success');
+            } catch (err) {
+                console.error(err);
+                aiProgressLabel.textContent = `Hata: ${err.message}`;
+                aiStatusBadge.textContent = 'Hata';
+                aiStatusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-red-500/20 text-red-400 border border-red-500/30';
+                showToast(`Altyazı oluşturulamadı: ${err.message}`, 'error');
+            } finally {
+                btnTranscribe.disabled = false;
+            }
+        });
+
+        // --- Interactive Caption Editor ---
+        function renderCaptionList() {
+            wordCountBadge.textContent = `${state.words.length} kelime`;
+            btnExportSrt.disabled = state.words.length === 0;
+
+            if (state.words.length === 0) {
+                captionList.innerHTML = `
+                    <div class="h-full min-h-[260px] flex flex-col items-center justify-center text-center p-6 text-zinc-500">
+                        <i data-lucide="subtitles" class="w-10 h-10 mb-3 opacity-40"></i>
+                        <p class="text-sm font-medium text-zinc-400">Henüz altyazı yok</p>
+                        <p class="text-xs mt-1 max-w-xs">Bir video yükleyip <strong class="text-zinc-300">Otomatik Altyazı Oluştur</strong> butonuna tıklayın veya mevcut bir <strong class="text-zinc-300">.srt</strong> dosyası yükleyin.</p>
+                    </div>`;
+                lucide.createIcons();
                 return;
             }
-            lastTap = now;
 
-            if (e.touches.length === 1) {
-                dragging = true;
-                const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                startX = e.touches[0].clientX - panX / dpr;
-                startY = e.touches[0].clientY - panY / dpr;
-            } else if (e.touches.length === 2) {
-                dragging = false;
-                pinchDist = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY
-                );
-                startScale = scale;
+            captionList.innerHTML = '';
+            state.words.forEach((word, index) => {
+                const row = document.createElement('div');
+                row.id = `editor-row-${index}`;
+                row.className = 'flex items-center gap-2 p-2 rounded-xl bg-studio-800/70 border border-studio-700/70 hover:border-studio-500 transition group';
+                row.innerHTML = `
+                    <button type="button" class="text-[11px] font-mono text-yellow-400 bg-yellow-400/10 hover:bg-yellow-400/20 px-2 py-1 rounded-lg shrink-0 transition" title="Bu zamana git">
+                        ${formatTime(word.start)}
+                    </button>
+                    <input type="text" value="${word.text.replace(/"/g, '&quot;')}" class="flex-1 bg-transparent text-sm text-white font-medium focus:outline-none focus:bg-studio-900 rounded-lg px-2 py-1 border border-transparent focus:border-yellow-400/60">
+                    <button type="button" class="delete-btn text-zinc-500 hover:text-red-400 p-1 opacity-0 group-hover:opacity-100 transition" title="Kelimeyi sil">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+
+                const seekBtn = row.querySelector('button');
+                seekBtn.addEventListener('click', () => {
+                    videoEl.currentTime = word.start;
+                    renderCanvasFrame();
+                });
+
+                const input = row.querySelector('input');
+                input.addEventListener('input', e => {
+                    state.words[index].text = e.target.value;
+                    renderCanvasFrame();
+                });
+
+                const delBtn = row.querySelector('.delete-btn');
+                delBtn.addEventListener('click', () => {
+                    state.words.splice(index, 1);
+                    renderCaptionList();
+                    renderCanvasFrame();
+                });
+
+                captionList.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function highlightActiveEditorWord(currentTime) {
+            state.words.forEach((word, index) => {
+                const row = document.getElementById(`editor-row-${index}`);
+                if (!row) return;
+                if (currentTime >= word.start && currentTime <= word.end) {
+                    row.classList.add('border-yellow-400', 'bg-yellow-400/10');
+                } else {
+                    row.classList.remove('border-yellow-400', 'bg-yellow-400/10');
+                }
+            });
+        }
+
+        // --- SRT Export & Import ---
+        function toSrtTime(sec) {
+            const hrs = Math.floor(sec / 3600);
+            const mins = Math.floor((sec % 3600) / 60);
+            const s = Math.floor(sec % 60);
+            const ms = Math.floor((sec % 1) * 1000);
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+        }
+
+        btnExportSrt.addEventListener('click', () => {
+            if (state.words.length === 0) return;
+            const groupSize = state.style.wordsPerGroup;
+            let srt = '';
+            let counter = 1;
+            for (let i = 0; i < state.words.length; i += groupSize) {
+                const group = state.words.slice(i, i + groupSize);
+                const start = group[0].start;
+                const end = group[group.length - 1].end;
+                const text = group.map(w => w.text).join(' ');
+                srt += `${counter++}\n${toSrtTime(start)} --> ${toSrtTime(end)}\n${text}\n\n`;
             }
-        }, { passive: false });
-
-        canvas.addEventListener('touchmove', (e) => {
-            if (!img) return;
-            e.preventDefault();
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-            if (e.touches.length === 1 && dragging && scale > 1) {
-                panX = (e.touches[0].clientX - startX) * dpr;
-                panY = (e.touches[0].clientY - startY) * dpr;
-                renderScreen();
-            } else if (e.touches.length === 2 && pinchDist > 0) {
-                const dist = Math.hypot(
-                    e.touches[0].clientX - e.touches[1].clientX,
-                    e.touches[0].clientY - e.touches[1].clientY
-                );
-                scale = Math.min(Math.max(1, startScale * (dist / pinchDist)), 8);
-                if (scale === 1) { panX = 0; panY = 0; }
-                renderScreen();
-            }
-        }, { passive: false });
-
-        canvas.addEventListener('touchend', () => { dragging = false; pinchDist = 0; });
-
-        // Masaüstü Fare Tekerleği Zoom
-        canvas.addEventListener('wheel', (e) => {
-            if (!img) return;
-            e.preventDefault();
-            scale = Math.min(Math.max(1, scale * (e.deltaY < 0 ? 1.15 : 0.87)), 8);
-            if (scale === 1) { panX = 0; panY = 0; }
-            renderScreen();
-        }, { passive: false });
-
-        btnHide.addEventListener('click', () => {
-            dock.classList.toggle('hidden');
-            btnHide.textContent = dock.classList.contains('hidden') ? 'Menüyü Göster' : 'Menüyü Gizle';
+            const blob = new Blob([srt], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'opusaz-altyazi.srt';
+            a.click();
+            showToast('SRT altyazı dosyası indirildi.', 'success');
         });
 
-        // İndirme
-        btnDownload.addEventListener('click', () => {
-            if (!img) return;
-            const dataUrl = canvas.toDataURL('image/png');
-            directDownloadLink.href = dataUrl;
-            directDownloadLink.download = `full-code-art-${Date.now()}.png`;
-            directDownloadLink.click();
-
-            previewImg.src = dataUrl;
-            saveModal.classList.add('open');
+        srtImportInput.addEventListener('change', async e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await file.text();
+            const blocks = text.trim().split(/\r?\n\r?\n/);
+            const parsedWords = [];
+            const timeToSec = (t) => {
+                const [hms, ms] = t.trim().split(',');
+                const [h, m, s] = hms.split(':').map(Number);
+                return h * 3600 + m * 60 + s + (Number(ms || 0) / 1000);
+            };
+            blocks.forEach(block => {
+                const lines = block.split(/\r?\n/);
+                if (lines.length < 3) return;
+                const times = lines[1].split('-->');
+                if (times.length !== 2) return;
+                const start = timeToSec(times[0]);
+                const end = timeToSec(times[1]);
+                const phrase = lines.slice(2).join(' ').trim();
+                const words = phrase.split(/\s+/);
+                const dur = Math.max(0.1, (end - start) / words.length);
+                words.forEach((w, idx) => {
+                    parsedWords.push({
+                        id: `srt-${parsedWords.length}`,
+                        text: w,
+                        start: Number((start + idx * dur).toFixed(2)),
+                        end: Number((start + (idx + 1) * dur).toFixed(2))
+                    });
+                });
+            });
+            state.words = parsedWords;
+            renderCaptionList();
+            renderCanvasFrame();
+            showToast(`${parsedWords.length} kelime SRT dosyasından yüklendi.`, 'success');
         });
 
-        closeModal.addEventListener('click', () => {
-            saveModal.classList.remove('open');
+        // --- Export / Burn-in Video Download ---
+        btnExportVideo.addEventListener('click', async () => {
+            if (!state.videoFile || state.isExporting) return;
+
+            state.isExporting = true;
+            setStepActive(4);
+            exportOverlay.classList.remove('hidden');
+            btnExportVideo.disabled = true;
+
+            try {
+                // Capture canvas stream + video audio stream
+                const canvasStream = canvas.captureStream(30);
+                let combinedStream = canvasStream;
+
+                if (videoEl.captureStream) {
+                    const videoAudioStream = videoEl.captureStream();
+                    const audioTracks = videoAudioStream.getAudioTracks();
+                    if (audioTracks.length > 0) {
+                        combinedStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+                    }
+                }
+
+                // Determine supported MIME type
+                let mimeType = 'video/webm;codecs=vp9,opus';
+                let ext = 'webm';
+                if (MediaRecorder.isTypeSupported('video/mp4')) {
+                    mimeType = 'video/mp4';
+                    ext = 'mp4';
+                } else if (!MediaRecorder.isTypeSupported(mimeType)) {
+                    mimeType = 'video/webm';
+                }
+
+                const recorder = new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 5000000 });
+                const chunks = [];
+                recorder.ondataavailable = e => {
+                    if (e.data && e.data.size > 0) chunks.push(e.data);
+                };
+
+                recorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: mimeType });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `opusaz-altyazili.${ext}`;
+                    a.click();
+
+                    state.isExporting = false;
+                    exportOverlay.classList.add('hidden');
+                    btnExportVideo.disabled = false;
+                    showToast('Altyazılı video başarıyla indirildi!', 'success');
+                };
+
+                // Start from beginning
+                videoEl.currentTime = 0;
+                await new Promise(r => { videoEl.onseeked = r; });
+
+                recorder.start();
+                videoEl.muted = false;
+                videoEl.play();
+
+                const checkProgress = () => {
+                    if (!state.isExporting) return;
+                    const pct = Math.min(100, Math.round((videoEl.currentTime / Math.max(0.1, videoEl.duration)) * 100));
+                    exportProgressBar.style.width = `${pct}%`;
+                    exportProgressText.textContent = `${pct}%`;
+
+                    if (videoEl.ended) {
+                        recorder.stop();
+                    } else {
+                        renderCanvasFrame();
+                        requestAnimationFrame(checkProgress);
+                    }
+                };
+                requestAnimationFrame(checkProgress);
+
+            } catch (err) {
+                console.error(err);
+                state.isExporting = false;
+                exportOverlay.classList.add('hidden');
+                btnExportVideo.disabled = false;
+                showToast(`Dışa aktarma hatası: ${err.message}`, 'error');
+            }
         });
     </script>
 </body>
