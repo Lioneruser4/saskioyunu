@@ -3,313 +3,320 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpusAZ — Otomatik Video Altyazı Stüdyosu</title>
+  <title>OpusAZ Lite — Sunucusuz GitHub Pages</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
-      background: radial-gradient(circle at top, #131b2e 0%, #090b10 55%);
-      color: #f3f4f6;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    .glass {
-      background: rgba(19, 23, 34, 0.88);
-      border: 1px solid rgba(51, 65, 85, 0.65);
-      backdrop-filter: blur(12px);
-    }
-    .drop-active {
-      border-color: #10b981 !important;
-      background: rgba(16, 185, 129, 0.08) !important;
-    }
+    body { background: #090b10; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #121722; border: 1px solid #232b3e; border-radius: 16px; }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 md:p-6">
-  <div class="w-full max-w-3xl glass rounded-2xl p-5 md:p-7 shadow-2xl space-y-6">
-    <!-- Başlık -->
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-6xl mx-auto space-y-5">
+    <header class="card p-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-sky-400 to-indigo-400 bg-clip-text text-transparent">
-          OpusAZ Studio
-        </h1>
-        <p class="text-xs text-slate-400 mt-0.5">
-          Vokal ayrıştırma (müzik temizleme) • faster-whisper (Azerbaycan öncelikli) • Gömülü MP4 altyazı
-        </p>
+        <h1 class="text-xl font-bold text-emerald-400">OpusAZ Lite (Sunucusuz)</h1>
+        <p class="text-xs text-slate-400">100% github.io • Backend yok • Canlı Web Speech (az-AZ) + SRT/ASS + Canvas altyazı</p>
       </div>
-      <span id="statusBadge" class="text-xs font-medium px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-        Hazır
-      </span>
+      <span id="badge" class="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300">Hazır</span>
     </header>
 
-    <!-- Backend API Bağlantısı -->
-    <section class="space-y-1.5">
-      <label class="block text-xs font-medium text-slate-300">Backend API Adresi</label>
-      <div class="flex gap-2">
-        <input
-          id="apiUrl"
-          type="text"
-          value="http://localhost:5000"
-          placeholder="https://xxxx.trycloudflare.com veya http://localhost:5000"
-          class="flex-1 bg-slate-950/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-500"
-        />
-        <button
-          id="checkApiBtn"
-          type="button"
-          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition whitespace-nowrap"
-        >
-          Bağlantıyı Test Et
-        </button>
-      </div>
-      <p id="apiHint" class="text-[11px] text-slate-400">
-        İpucu: <code class="text-slate-300">github.io</code> (HTTPS) üzerinden kullanırken <code class="text-slate-300">trycloudflare.com</code> gibi HTTPS bir tünel adresi gir.
-      </p>
-    </section>
-
-    <!-- Sürükle-Bırak Video Alanı -->
-    <section>
-      <div
-        id="dropZone"
-        class="border-2 border-dashed border-slate-700 hover:border-slate-500 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-950/40"
-      >
-        <input id="videoFile" type="file" accept="video/*" class="hidden" />
-        <div class="space-y-2">
-          <div class="mx-auto w-11 h-11 rounded-full bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-xl">
-            ↑
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section class="lg:col-span-7 card p-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Video Seç</label>
+            <input id="videoInput" type="file" accept="video/*" class="block w-full text-xs text-slate-300 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white" />
           </div>
-          <p id="fileLabel" class="text-sm font-medium text-slate-200">
-            Videonu buraya sürükle veya seçmek için tıkla
-          </p>
-          <p class="text-xs text-slate-400">MP4, MOV, MKV, WebM desteklenir</p>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Dil</label>
+            <select id="langSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+              <option value="az-AZ" selected>Azərbaycan (az-AZ)</option>
+              <option value="tr-TR">Türkçe (tr-TR)</option>
+              <option value="en-US">English (en-US)</option>
+              <option value="ru-RU">Русский (ru-RU)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Vurgu Rengi</label>
+            <select id="colorSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+              <option value="#facc15" selected>Sarı</option>
+              <option value="#4ade80">Neon Yeşil</option>
+              <option value="#38bdf8">Mavi</option>
+              <option value="#f472b6">Pembe</option>
+            </select>
+          </div>
         </div>
-      </div>
-    </section>
 
-    <!-- Ayarlar -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Konuşma Dili</label>
-        <select id="language" class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
-          <option value="az" selected>Azərbaycan (az)</option>
-          <option value="tr">Türkçe (tr)</option>
-          <option value="en">English (en)</option>
-          <option value="ru">Русский (ru)</option>
-          <option value="auto">Otomatik Algıla</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Vurgu Rengi (OpusClip)</label>
-        <select id="highlightColor" class="w-full bg-slate-950/80 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
-          <option value="00FFFF" selected>Sarı (Klasik)</option>
-          <option value="4ADE80">Neon Yeşil</option>
-          <option value="F8BD38">Açık Mavi</option>
-          <option value="B672F4">Pembe</option>
-        </select>
-      </div>
-      <div class="flex items-end">
-        <button
-          id="runBtn"
-          type="button"
-          class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] font-semibold text-sm text-white shadow-lg shadow-emerald-900/30 transition disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Altyazılı Video Üret
-        </button>
-      </div>
-    </section>
+        <div class="flex flex-wrap gap-2">
+          <button id="playBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium disabled:opacity-40" disabled>Oynat / Duraklat</button>
+          <button id="recBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium disabled:opacity-40" disabled>Canlı Altyazı Yakala</button>
+          <button id="stopRecBtn" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-sm font-medium hidden">Durdur</button>
+          <button id="exportSrtBtn" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm disabled:opacity-40" disabled>.SRT İndir</button>
+          <button id="exportAssBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm disabled:opacity-40" disabled>.ASS İndir</button>
+          <label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm cursor-pointer">
+            .SRT Yükle
+            <input id="srtInput" type="file" accept=".srt" class="hidden" />
+          </label>
+        </div>
 
-    <!-- İlerleme ve Durum -->
-    <section class="space-y-2">
-      <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-        <div id="progressBar" class="h-full w-0 bg-gradient-to-r from-emerald-500 to-sky-400 transition-all duration-300"></div>
-      </div>
-      <div id="statusBox" class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-        Video seçip <b>Altyazılı Video Üret</b> butonuna bas. Sunucu müziği ayırır, konuşmayı yazıya çevirir ve altyazıyı videoya gömüp indirir.
-      </div>
-    </section>
+        <div class="bg-black rounded-xl overflow-hidden flex justify-center">
+          <canvas id="canvas" class="max-h-[58vh] w-auto max-w-full"></canvas>
+          <video id="video" class="hidden" playsinline></video>
+        </div>
 
-    <!-- Sonuç Video Önizleme -->
-    <section id="resultWrap" class="hidden space-y-3 pt-1">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-slate-200">Hazır Çıktı</h2>
-        <a
-          id="downloadLink"
-          download="opusaz_altyazili.mp4"
-          class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition"
-        >
-          Tekrar İndir (.mp4)
-        </a>
-      </div>
-      <video id="resultVideo" controls class="w-full max-h-[60vh] rounded-xl bg-black border border-slate-800"></video>
-    </section>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1">
+            <span class="text-slate-400">Yazı Boyutu</span>
+            <input id="fontSize" type="range" min="24" max="80" value="46" class="w-full" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-slate-400">Dikey Konum (%)</span>
+            <input id="yPos" type="range" min="20" max="90" value="78" class="w-full" />
+          </label>
+        </div>
+
+        <p id="log" class="text-xs text-slate-400">
+          Not: Tarayıcı mikrofon/ses izni isterse "İzin Ver" de. Müzikli videoda tanıma kaçırırsa sağdan metni/SRT'yi düzenleyip .ASS indirebilirsin.
+        </p>
+      </section>
+
+      <aside class="lg:col-span-5 card p-4 flex flex-col space-y-3 max-h-[82vh]">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold">Altyazı Satırları</h2>
+          <button id="addLineBtn" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700">+ Satır Ekle</button>
+        </div>
+        <div id="list" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
+      </aside>
+    </div>
   </div>
 
   <script>
-    const apiUrlInput = document.getElementById("apiUrl");
-    const checkApiBtn = document.getElementById("checkApiBtn");
-    const dropZone = document.getElementById("dropZone");
-    const videoFileInput = document.getElementById("videoFile");
-    const fileLabel = document.getElementById("fileLabel");
-    const languageSelect = document.getElementById("language");
-    const highlightSelect = document.getElementById("highlightColor");
-    const runBtn = document.getElementById("runBtn");
-    const statusBadge = document.getElementById("statusBadge");
-    const statusBox = document.getElementById("statusBox");
-    const progressBar = document.getElementById("progressBar");
-    const resultWrap = document.getElementById("resultWrap");
-    const resultVideo = document.getElementById("resultVideo");
-    const downloadLink = document.getElementById("downloadLink");
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const videoInput = document.getElementById("videoInput");
+    const srtInput = document.getElementById("srtInput");
+    const langSelect = document.getElementById("langSelect");
+    const colorSelect = document.getElementById("colorSelect");
+    const fontSize = document.getElementById("fontSize");
+    const yPos = document.getElementById("yPos");
+    const playBtn = document.getElementById("playBtn");
+    const recBtn = document.getElementById("recBtn");
+    const stopRecBtn = document.getElementById("stopRecBtn");
+    const exportSrtBtn = document.getElementById("exportSrtBtn");
+    const exportAssBtn = document.getElementById("exportAssBtn");
+    const addLineBtn = document.getElementById("addLineBtn");
+    const listEl = document.getElementById("list");
+    const badge = document.getElementById("badge");
+    const logEl = document.getElementById("log");
 
-    let selectedFile = null;
-    let lastObjectUrl = null;
-    let fakeTimer = null;
+    let lines = []; // { start, end, text }
+    let recognition = null;
+    let liveStart = 0;
+    let videoUrl = "";
 
-    // Son kullanılan API adresini hatırla
-    const savedApi = localStorage.getItem("opusaz_api_url");
-    if (savedApi) apiUrlInput.value = savedApi;
-    apiUrlInput.addEventListener("input", () => {
-      localStorage.setItem("opusaz_api_url", apiUrlInput.value.trim());
-    });
+    const setBadge = (t) => { badge.textContent = t; };
+    const setLog = (t) => { logEl.textContent = t; };
 
-    function setBadge(text, color = "slate") {
-      const styles = {
-        slate: "bg-slate-800 text-slate-300 border-slate-700",
-        emerald: "bg-emerald-950 text-emerald-300 border-emerald-700/60",
-        amber: "bg-amber-950 text-amber-300 border-amber-700/60",
-        red: "bg-red-950 text-red-300 border-red-700/60",
-        indigo: "bg-indigo-950 text-indigo-300 border-indigo-700/60"
+    function renderList() {
+      listEl.innerHTML = "";
+      const ok = lines.length > 0;
+      exportSrtBtn.disabled = !ok;
+      exportAssBtn.disabled = !ok;
+
+      lines.forEach((item, i) => {
+        const div = document.createElement("div");
+        div.className = "bg-slate-900 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-xs";
+        div.innerHTML = `
+          <div class="flex items-center justify-between text-slate-400">
+            <button class="text-indigo-400 hover:underline" data-t="${item.start}">${item.start.toFixed(1)}s → ${item.end.toFixed(1)}s</button>
+            <button class="text-rose-400 hover:underline" data-del="${i}">Sil</button>
+          </div>
+          <textarea rows="2" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-100">${item.text}</textarea>
+        `;
+        div.querySelector("[data-t]").onclick = () => { video.currentTime = item.start; draw(); };
+        div.querySelector("[data-del]").onclick = () => { lines.splice(i, 1); renderList(); draw(); };
+        div.querySelector("textarea").oninput = (e) => { item.text = e.target.value; draw(); };
+        listEl.appendChild(div);
+      });
+    }
+
+    function draw() {
+      if (!video.videoWidth) return;
+      if (canvas.width !== video.videoWidth) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const t = video.currentTime;
+      const active = lines.find(l => t >= l.start && t <= l.end);
+      if (!active || !active.text.trim()) return;
+
+      const words = active.text.trim().split(/\s+/);
+      const dur = Math.max(0.2, active.end - active.start);
+      const activeIdx = Math.min(words.length - 1, Math.max(0, Math.floor(((t - active.start) / dur) * words.length)));
+
+      const size = Number(fontSize.value) * (canvas.width / 720);
+      const y = canvas.height * (Number(yPos.value) / 100);
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `900 ${Math.round(size)}px system-ui, sans-serif`;
+
+      const upper = words.map(w => w.toUpperCase());
+      const spaceW = ctx.measureText(" ").width;
+      const widths = upper.map(w => ctx.measureText(w).width);
+      const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * (upper.length - 1);
+
+      let x = canvas.width / 2 - totalW / 2;
+      upper.forEach((w, idx) => {
+        const isAct = idx === activeIdx;
+        const cx = x + widths[idx] / 2;
+        ctx.save();
+        ctx.translate(cx, y);
+        if (isAct) ctx.scale(1.12, 1.12);
+        ctx.lineWidth = Math.max(4, size * 0.16);
+        ctx.strokeStyle = "rgba(0,0,0,0.92)";
+        ctx.strokeText(w, 0, 0);
+        ctx.fillStyle = isAct ? colorSelect.value : "#ffffff";
+        ctx.fillText(w, 0, 0);
+        ctx.restore();
+        x += widths[idx] + spaceW;
+      });
+      ctx.restore();
+    }
+
+    function loop() {
+      draw();
+      if (!video.paused && !video.ended) requestAnimationFrame(loop);
+    }
+
+    videoInput.onchange = () => {
+      const f = videoInput.files?.[0];
+      if (!f) return;
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      videoUrl = URL.createObjectURL(f);
+      video.src = videoUrl;
+      video.onloadedmetadata = () => {
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+        draw();
+        playBtn.disabled = false;
+        recBtn.disabled = false;
+        setBadge("Video Hazır");
+        setLog(`Yüklendi: ${f.name}`);
       };
-      statusBadge.textContent = text;
-      statusBadge.className = `text-xs font-medium px-3 py-1.5 rounded-full border ${styles[color] || styles.slate}`;
-    }
+    };
 
-    function setStatus(html) {
-      statusBox.innerHTML = html;
-    }
+    playBtn.onclick = () => {
+      if (video.paused) { video.play(); loop(); } else { video.pause(); }
+    };
 
-    function setProgress(pct) {
-      progressBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-    }
+    addLineBtn.onclick = () => {
+      const t = video.currentTime || 0;
+      lines.push({ start: t, end: t + 3, text: "Yeni altyazı" });
+      renderList();
+      draw();
+    };
 
-    function setFile(file) {
-      if (!file) return;
-      selectedFile = file;
-      const mb = (file.size / (1024 * 1024)).toFixed(1);
-      fileLabel.innerHTML = `<span class="text-emerald-400 font-semibold">${file.name}</span> <span class="text-slate-400 text-xs">(${mb} MB)</span>`;
-      setStatus("Video seçildi. Hazırsan <b>Altyazılı Video Üret</b> butonuna bas.");
-      setBadge("Video Hazır", "emerald");
-    }
-
-    // Sürükle-bırak & dosya seçme
-    dropZone.addEventListener("click", () => videoFileInput.click());
-    videoFileInput.addEventListener("change", (e) => setFile(e.target.files?.[0]));
-
-    ["dragenter", "dragover"].forEach(evt => {
-      dropZone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropZone.classList.add("drop-active");
-      });
-    });
-    ["dragleave", "drop"].forEach(evt => {
-      dropZone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropZone.classList.remove("drop-active");
-      });
-    });
-    dropZone.addEventListener("drop", (e) => {
-      const file = e.dataTransfer?.files?.[0];
-      if (file && file.type.startsWith("video/")) setFile(file);
-    });
-
-    // API Bağlantı Testi
-    checkApiBtn.addEventListener("click", async () => {
-      const base = apiUrlInput.value.trim().replace(/\/$/, "");
-      if (!base) return;
-      checkApiBtn.disabled = true;
-      setBadge("Test Ediliyor", "amber");
-      try {
-        const res = await fetch(`${base}/health`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        setBadge("Bağlandı", "emerald");
-        setStatus(`Backend çalışıyor. Model: <b>${data.model || "hazır"}</b> • Cihaz: <b>${data.device || "cpu"}</b>`);
-      } catch (err) {
-        setBadge("Bağlantı Yok", "red");
-        setStatus(`Sunucuya ulaşılamadı (${err.message}). <b>app.py</b> çalışıyor mu ve HTTPS tünel adresi doğru mu kontrol et.`);
-      } finally {
-        checkApiBtn.disabled = false;
-      }
-    });
-
-    // İşlemi Başlat
-    runBtn.addEventListener("click", async () => {
-      const base = apiUrlInput.value.trim().replace(/\/$/, "");
-      if (!base) {
-        setStatus("Lütfen geçerli bir Backend API adresi gir.");
+    recBtn.onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setLog("Bu tarayıcı Web Speech API desteklemiyor. Chrome/Edge dene veya .SRT yükle.");
         return;
       }
-      if (!selectedFile) {
-        setStatus("Lütfen önce bir video seç.");
-        return;
-      }
+      recognition = new SR();
+      recognition.lang = langSelect.value;
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      liveStart = video.currentTime || 0;
 
-      runBtn.disabled = true;
-      resultWrap.classList.add("hidden");
-      setBadge("İşleniyor", "indigo");
-      setProgress(8);
-      setStatus("Video sunucuya gönderiliyor, vokal ayrıştırılıp altyazı üretiliyor...");
+      recognition.onresult = (ev) => {
+        const res = ev.results[ev.results.length - 1];
+        const text = res[0]?.transcript?.trim();
+        if (!text) return;
+        const end = Math.max(liveStart + 1.5, video.currentTime || liveStart + 2.5);
+        lines.push({ start: liveStart, end, text });
+        liveStart = end;
+        renderList();
+        draw();
+      };
+      recognition.onerror = (e) => setLog("Tanıma hatası: " + e.error);
+      recognition.start();
+      video.play();
+      loop();
+      recBtn.classList.add("hidden");
+      stopRecBtn.classList.remove("hidden");
+      setBadge("Dinleniyor");
+    };
 
-      let pct = 10;
-      clearInterval(fakeTimer);
-      fakeTimer = setInterval(() => {
-        if (pct < 88) {
-          pct += 2.5;
-          setProgress(pct);
-        }
-      }, 900);
+    stopRecBtn.onclick = () => {
+      if (recognition) recognition.stop();
+      video.pause();
+      stopRecBtn.classList.add("hidden");
+      recBtn.classList.remove("hidden");
+      setBadge("Durduruldu");
+    };
 
-      const form = new FormData();
-      form.append("video", selectedFile);
-      form.append("language", languageSelect.value);
-      form.append("color", highlightSelect.value);
+    function download(name, content) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+      a.download = name;
+      a.click();
+    }
 
-      try {
-        const res = await fetch(`${base}/process`, {
-          method: "POST",
-          body: form
-        });
+    function fmtSrt(sec) {
+      const ms = Math.floor((sec % 1) * 1000);
+      const t = Math.floor(sec);
+      const h = String(Math.floor(t / 3600)).padStart(2, "0");
+      const m = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
+      const s = String(t % 60).padStart(2, "0");
+      return `${h}:${m}:${s},${String(ms).padStart(3, "0")}`;
+    }
 
-        clearInterval(fakeTimer);
+    exportSrtBtn.onclick = () => {
+      const out = lines.map((l, i) => `${i + 1}\n${fmtSrt(l.start)} --> ${fmtSrt(l.end)}\n${l.text}\n`).join("\n");
+      download("altyazi.srt", out);
+    };
 
-        if (!res.ok) {
-          const text = await res.text();
-          throw new Error(text || `HTTP ${res.status}`);
-        }
+    function fmtAss(sec) {
+      const cs = Math.floor((sec % 1) * 100);
+      const t = Math.floor(sec);
+      const h = Math.floor(t / 3600);
+      const m = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
+      const s = String(t % 60).padStart(2, "0");
+      return `${h}:${m}:${s}.${String(cs).padStart(2, "0")}`;
+    }
 
-        setProgress(100);
-        const blob = await res.blob();
-        if (lastObjectUrl) URL.revokeObjectURL(lastObjectUrl);
-        lastObjectUrl = URL.createObjectURL(blob);
+    exportAssBtn.onclick = () => {
+      const hdr = "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Alignment, MarginV\nStyle: Default,Arial,72,&H00FFFFFF,&H00000000,&H80000000,-1,2,200\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n";
+      const body = lines.map(l => `Dialogue: 0,${fmtAss(l.start)},${fmtAss(l.end)},Default,,0,0,0,,${l.text.toUpperCase()}`).join("\n");
+      download("altyazi.ass", hdr + body);
+    };
 
-        resultVideo.src = lastObjectUrl;
-        downloadLink.href = lastObjectUrl;
-        resultWrap.classList.remove("hidden");
+    srtInput.onchange = async () => {
+      const f = srtInput.files?.[0];
+      if (!f) return;
+      const txt = await f.text();
+      const toSec = (t) => {
+        const [h, m, r] = t.split(":");
+        const [s, ms] = r.split(",");
+        return +h * 3600 + +m * 60 + +s + (+ms || 0) / 1000;
+      };
+      lines = txt.replace(/\r/g, "").split(/\n\n+/).map(b => {
+        const ls = b.split("\n").filter(Boolean);
+        const tl = ls.find(x => x.includes("-->"));
+        if (!tl) return null;
+        const [a, c] = tl.split("-->").map(x => x.trim());
+        return { start: toSec(a), end: toSec(c), text: ls.slice(ls.indexOf(tl) + 1).join(" ") };
+      }).filter(Boolean);
+      renderList();
+      draw();
+    };
 
-        // Otomatik indir
-        const a = document.createElement("a");
-        a.href = lastObjectUrl;
-        a.download = "opusaz_altyazili.mp4";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-
-        setBadge("Tamamlandı", "emerald");
-        setStatus("İşlem bitti! Altyazılı <b>opusaz_altyazili.mp4</b> indirildi ve aşağıda oynatılmaya hazır.");
-      } catch (err) {
-        clearInterval(fakeTimer);
-        setProgress(0);
-        setBadge("Hata", "red");
-        setStatus(`İşlem hatası: <b>${err.message}</b>. Backend konsolunu ve API adresini kontrol et.`);
-      } finally {
-        runBtn.disabled = false;
-      }
-    });
+    [colorSelect, fontSize, yPos].forEach(el => el.oninput = draw);
   </script>
 </body>
 </html>
