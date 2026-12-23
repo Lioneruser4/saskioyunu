@@ -1,322 +1,273 @@
 <!DOCTYPE html>
-<html lang="az" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpusAZ Lite — Sunucusuz GitHub Pages</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body { background: #090b10; color: #f3f4f6; font-family: system-ui, -apple-system, sans-serif; }
-    .card { background: #121722; border: 1px solid #232b3e; border-radius: 16px; }
-  </style>
-</head>
-<body class="min-h-screen p-4 md:p-6">
-  <div class="max-w-6xl mx-auto space-y-5">
-    <header class="card p-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold text-emerald-400">OpusAZ Lite (Sunucusuz)</h1>
-        <p class="text-xs text-slate-400">100% github.io • Backend yok • Canlı Web Speech (az-AZ) + SRT/ASS + Canvas altyazı</p>
-      </div>
-      <span id="badge" class="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300">Hazır</span>
-    </header>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bakü Sürüş</title>
+<style>
+body{margin:0;overflow:hidden;font:14px system-ui,sans-serif;color:#fff;background:#000;touch-action:none;user-select:none;text-shadow:0 1px 4px #000}
+div{position:fixed}
+#msg{top:12px;left:16px;right:16px}
+#hud{left:16px;bottom:16px}
+#hud b{display:block;font-size:56px;line-height:1}
+#t{right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,58px);gap:6px}
+button{height:52px;border:0;border-radius:12px;background:#0008;color:#fff;font-size:20px;touch-action:none}
+</style>
+<div id="msg">Bakü haritası indiriliyor, biraz sürebilir…</div>
+<div id="hud"><b id="spd">0</b><span id="gear"></span><br><small>Harita © OpenStreetMap, model: vicent091036</small></div>
+<div id="t">
+<button data-k="KeyC">📷</button><button data-k="KeyW">▲</button><button data-k="KeyH">📢</button>
+<button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {Sky} from 'three/addons/objects/Sky.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <section class="lg:col-span-7 card p-4 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Video Seç</label>
-            <input id="videoInput" type="file" accept="video/*" class="block w-full text-xs text-slate-300 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Dil</label>
-            <select id="langSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
-              <option value="az-AZ" selected>Azərbaycan (az-AZ)</option>
-              <option value="tr-TR">Türkçe (tr-TR)</option>
-              <option value="en-US">English (en-US)</option>
-              <option value="ru-RU">Русский (ru-RU)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Vurgu Rengi</label>
-            <select id="colorSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm">
-              <option value="#facc15" selected>Sarı</option>
-              <option value="#4ade80">Neon Yeşil</option>
-              <option value="#38bdf8">Mavi</option>
-              <option value="#f472b6">Pembe</option>
-            </select>
-          </div>
-        </div>
+const V=THREE.Vector3, V2=THREE.Vector2;
+const R=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.65;
+document.body.prepend(R.domElement);
+const S=new THREE.Scene(), cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,6000);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+S.fog=new THREE.Fog(0xbfd4e6,300,1800);
 
-        <div class="flex flex-wrap gap-2">
-          <button id="playBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium disabled:opacity-40" disabled>Oynat / Duraklat</button>
-          <button id="recBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-medium disabled:opacity-40" disabled>Canlı Altyazı Yakala</button>
-          <button id="stopRecBtn" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-sm font-medium hidden">Durdur</button>
-          <button id="exportSrtBtn" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm disabled:opacity-40" disabled>.SRT İndir</button>
-          <button id="exportAssBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm disabled:opacity-40" disabled>.ASS İndir</button>
-          <label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm cursor-pointer">
-            .SRT Yükle
-            <input id="srtInput" type="file" accept=".srt" class="hidden" />
-          </label>
-        </div>
+const sunDir=new V(.5,.5,.6).normalize(), sky=new Sky();
+sky.scale.setScalar(5000);
+sky.material.uniforms.sunPosition.value.copy(sunDir);
+sky.material.uniforms.turbidity.value=4;
+const sun=new THREE.DirectionalLight(0xfff0d8,2.6);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
+Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,far:700});
+S.add(sky,sun,sun.target,new THREE.HemisphereLight(0xcfe4ff,0x55504a,.6));
 
-        <div class="bg-black rounded-xl overflow-hidden flex justify-center">
-          <canvas id="canvas" class="max-h-[58vh] w-auto max-w-full"></canvas>
-          <video id="video" class="hidden" playsinline></video>
-        </div>
+const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.85,side:THREE.DoubleSide,...o});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(14000,14000).rotateX(-Math.PI/2),mat(0x8b887e));
+ground.receiveShadow=true;S.add(ground);
 
-        <div class="grid grid-cols-2 gap-3 text-xs">
-          <label class="space-y-1">
-            <span class="text-slate-400">Yazı Boyutu</span>
-            <input id="fontSize" type="range" min="24" max="80" value="46" class="w-full" />
-          </label>
-          <label class="space-y-1">
-            <span class="text-slate-400">Dikey Konum (%)</span>
-            <input id="yPos" type="range" min="20" max="90" value="78" class="w-full" />
-          </label>
-        </div>
+// ---------- Araba ----------
+const car=new THREE.Group(), model=new THREE.Group(), cp=new THREE.Group(), wheels=[];
+car.add(model,cp);S.add(car);
+const paint=new THREE.MeshPhysicalMaterial({color:0xa30f18,metalness:.9,roughness:.3,clearcoat:1});
+const holder=new THREE.Mesh(new THREE.BoxGeometry(1.9,.8,4.4),paint);holder.position.y=.7;model.add(holder);
+const draco=new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+new GLTFLoader().setDRACOLoader(draco).load('https://raw.githubusercontent.com/mrdoob/three.js/r160/examples/models/gltf/ferrari.glb',g=>{
+  const m=g.scene;m.rotation.y=Math.PI;
+  const set=(n,x)=>{const o=m.getObjectByName(n);if(o)o.material=x};
+  set('body',paint);
+  set('glass',new THREE.MeshPhysicalMaterial({color:0x223344,metalness:.3,roughness:0,transparent:true,opacity:.45}));
+  for(const n of ['fl','fr','rl','rr']){const w=m.getObjectByName('wheel_'+n);if(w){w.rotation.order='YXZ';wheels.push(w)}}
+  m.traverse(o=>o.castShadow=true);
+  model.remove(holder);model.add(m);
+});
 
-        <p id="log" class="text-xs text-slate-400">
-          Not: Tarayıcı mikrofon/ses izni isterse "İzin Ver" de. Müzikli videoda tanıma kaçırırsa sağdan metni/SRT'yi düzenleyip .ASS indirebilirsin.
-        </p>
-      </section>
+// ---------- Kokpit (sol direksiyon) ----------
+const dark=mat(0x15171b,{roughness:.55});
+const box=(w,h,d,x,y,z,m=dark)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);cp.add(b);return b};
+box(1.8,.24,.4,0,.77,.65);
+box(1.6,.05,1.2,0,.8,1.45,paint);
+box(.07,.85,.07,.86,1.18,.52).rotation.x=-.6;
+box(.07,.85,.07,-.86,1.18,.52).rotation.x=-.6;
+box(1.8,.09,.15,0,1.52,.22);
+box(.3,.17,.02,0,.94,.45,mat(0x113355,{emissive:0x0a2a4a}));
+const column=new THREE.Group(), sw=new THREE.Group();
+column.position.set(.36,.9,.34);column.rotation.x=.3;column.add(sw);cp.add(column);
+const part=g=>{const m=new THREE.Mesh(g,dark);sw.add(m);return m};
+part(new THREE.TorusGeometry(.18,.022,12,48));
+part(new THREE.BoxGeometry(.35,.035,.02));
+part(new THREE.BoxGeometry(.035,.18,.02)).position.y=-.09;
+part(new THREE.CylinderGeometry(.05,.05,.04,20)).rotation.x=Math.PI/2;
 
-      <aside class="lg:col-span-5 card p-4 flex flex-col space-y-3 max-h-[82vh]">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold">Altyazı Satırları</h2>
-          <button id="addLineBtn" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700">+ Satır Ekle</button>
-        </div>
-        <div id="list" class="space-y-2 overflow-y-auto flex-1 pr-1"></div>
-      </aside>
-    </div>
-  </div>
+// ---------- Harita ----------
+const LAT=40.3598, LON=49.8357, M=111320, MX=M*Math.cos(LAT*Math.PI/180);
+const P=g=>new V2((g.lon-LON)*MX,-(g.lat-LAT)*M);
+const BB='40.353,49.828,40.386,49.900';
+const QUERY=`[out:json][timeout:120];(way[building](${BB});rel[building](${BB});way[highway](${BB});way[natural=coastline](${BB});node[natural=tree](${BB}););out geom;`;
+const grid=new Map();
+let start={x:0,z:0,h:Math.PI/2}, C={...start,v:0,steer:0};
 
-  <script>
-    const video = document.getElementById("video");
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-    const videoInput = document.getElementById("videoInput");
-    const srtInput = document.getElementById("srtInput");
-    const langSelect = document.getElementById("langSelect");
-    const colorSelect = document.getElementById("colorSelect");
-    const fontSize = document.getElementById("fontSize");
-    const yPos = document.getElementById("yPos");
-    const playBtn = document.getElementById("playBtn");
-    const recBtn = document.getElementById("recBtn");
-    const stopRecBtn = document.getElementById("stopRecBtn");
-    const exportSrtBtn = document.getElementById("exportSrtBtn");
-    const exportAssBtn = document.getElementById("exportAssBtn");
-    const addLineBtn = document.getElementById("addLineBtn");
-    const listEl = document.getElementById("list");
-    const badge = document.getElementById("badge");
-    const logEl = document.getElementById("log");
-
-    let lines = []; // { start, end, text }
-    let recognition = null;
-    let liveStart = 0;
-    let videoUrl = "";
-
-    const setBadge = (t) => { badge.textContent = t; };
-    const setLog = (t) => { logEl.textContent = t; };
-
-    function renderList() {
-      listEl.innerHTML = "";
-      const ok = lines.length > 0;
-      exportSrtBtn.disabled = !ok;
-      exportAssBtn.disabled = !ok;
-
-      lines.forEach((item, i) => {
-        const div = document.createElement("div");
-        div.className = "bg-slate-900 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-xs";
-        div.innerHTML = `
-          <div class="flex items-center justify-between text-slate-400">
-            <button class="text-indigo-400 hover:underline" data-t="${item.start}">${item.start.toFixed(1)}s → ${item.end.toFixed(1)}s</button>
-            <button class="text-rose-400 hover:underline" data-del="${i}">Sil</button>
-          </div>
-          <textarea rows="2" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-slate-100">${item.text}</textarea>
-        `;
-        div.querySelector("[data-t]").onclick = () => { video.currentTime = item.start; draw(); };
-        div.querySelector("[data-del]").onclick = () => { lines.splice(i, 1); renderList(); draw(); };
-        div.querySelector("textarea").oninput = (e) => { item.text = e.target.value; draw(); };
-        listEl.appendChild(div);
-      });
+async function getMap(){
+  for(const url of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']){
+    try{const r=await fetch(url,{method:'POST',body:new URLSearchParams({data:QUERY})});
+      if(r.ok){const e=(await r.json()).elements;if(e.length)return e}}catch{}
+  }
+  throw 0;
+}
+function addWall(a,b){
+  const n=Math.ceil(a.distanceTo(b)/10)||1, seen=new Set();
+  for(let i=0;i<=n;i++){
+    const k=Math.floor((a.x+(b.x-a.x)*i/n)/25)+','+Math.floor((a.y+(b.y-a.y)*i/n)/25);
+    if(seen.has(k))continue;seen.add(k);
+    if(!grid.has(k))grid.set(k,[]);grid.get(k).push([a,b]);
+  }
+}
+const data=()=>({p:[],u:[]});
+const tri=(d,pts)=>pts.forEach(([x,y,z,u=0,v=0])=>{d.p.push(x,y,z);d.u.push(u,v)});
+const quad=(d,a,b,c,e)=>tri(d,[a,b,c,a,c,e]);
+function strip(d,a,b,w,y){
+  const t=b.clone().sub(a).normalize(), n=new V2(-t.y,t.x).multiplyScalar(w/2);
+  const s=a.clone().addScaledVector(t,-w/4), e=b.clone().addScaledVector(t,w/4);
+  quad(d,[s.x+n.x,y,s.y+n.y],[e.x+n.x,y,e.y+n.y],[e.x-n.x,y,e.y-n.y],[s.x-n.x,y,s.y-n.y]);
+}
+function mesh(d,m,cast=false){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(d.p,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(d.u,2));
+  g.computeVertexNormals();
+  const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;S.add(o);
+}
+function facade(){
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,256,256);
+  for(let y=0;y<4;y++){
+    g.fillStyle='#b9b0a0';g.fillRect(0,y*64+60,256,4);
+    for(let x=0;x<4;x++){
+      g.fillStyle='#e8e0d0';g.fillRect(x*64+14,y*64+8,36,48);
+      g.fillStyle='#34495e';g.fillRect(x*64+18,y*64+12,28,40);
+      g.fillStyle='#8fabc4';g.fillRect(x*64+18,y*64+12,28,12);
     }
-
-    function draw() {
-      if (!video.videoWidth) return;
-      if (canvas.width !== video.videoWidth) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function build(els){
+  const COL=[0xd9c39b,0xc9ae86,0xe8decb,0xb7a186,0x8fb4d4];
+  const WIDTH={motorway:14,trunk:14,primary:13,secondary:11,tertiary:9,residential:7,unclassified:7,living_street:6,service:4};
+  const walls=COL.map(data), roof=data(), road=data(), path=data(), line=data(), sea=data();
+  let best=1e9;
+  for(const e of els){
+    if(e.type==='node')continue;
+    const t=e.tags||{};
+    const rings=e.type==='way'?[e.geometry]:e.members.filter(m=>m.role==='outer'&&m.geometry).map(m=>m.geometry);
+    for(const ring of rings){
+      const p=ring.map(P);
+      if(t.building){
+        const h=parseFloat(t.height)||(parseInt(t['building:levels'])||3+e.id%3)*3.3;
+        const d=walls[h>40?4:e.id%4];let s=0;
+        for(let i=1;i<p.length;i++){
+          const a=p[i-1],b=p[i],u=s/12,u2=(s+=a.distanceTo(b))/12,v=h/13.2;
+          quad(d,[a.x,0,a.y,u,0],[b.x,0,b.y,u2,0],[b.x,h,b.y,u2,v],[a.x,h,a.y,u,v]);addWall(a,b);
+        }
+        if(p.length>3&&p[0].equals(p.at(-1))){
+          const q=p.slice(0,-1);
+          for(const f of THREE.ShapeUtils.triangulateShape(q,[]))tri(roof,f.map(i=>[q[i].x,h,q[i].y]));
+        }
+      }else if(t.natural==='coastline'){
+        for(let i=1;i<p.length;i++){
+          const a=p[i-1],b=p[i],n=new V2(a.y-b.y,b.x-a.x).setLength(400);
+          quad(sea,[a.x,.03,a.y],[b.x,.03,b.y],[b.x+n.x,.03,b.y+n.y],[a.x+n.x,.03,a.y+n.y]);
+        }
+      }else if(t.highway&&!t.tunnel){
+        const rw=WIDTH[t.highway.replace('_link','')], w=rw?(+t.lanes*3.3||rw):2.5;
+        for(let i=1;i<p.length;i++){
+          const a=p[i-1],b=p[i];
+          strip(rw?road:path,a,b,w,rw?.12:.07);
+          if(w<9)continue;
+          const l=a.distanceTo(b),dir=b.clone().sub(a).normalize();
+          for(let s=0;s+3<l;s+=9)strip(line,a.clone().addScaledVector(dir,s),a.clone().addScaledVector(dir,s+3),.16,.16);
+        }
+        if(rw&&/Neft/i.test(t.name))for(let i=0;i<p.length-1;i++)if(p[i].length()<best){
+          best=p[i].length();start={x:p[i].x,z:p[i].y,h:Math.atan2(p[i+1].x-p[i].x,p[i+1].y-p[i].y)};
+        }
       }
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      const t = video.currentTime;
-      const active = lines.find(l => t >= l.start && t <= l.end);
-      if (!active || !active.text.trim()) return;
-
-      const words = active.text.trim().split(/\s+/);
-      const dur = Math.max(0.2, active.end - active.start);
-      const activeIdx = Math.min(words.length - 1, Math.max(0, Math.floor(((t - active.start) / dur) * words.length)));
-
-      const size = Number(fontSize.value) * (canvas.width / 720);
-      const y = canvas.height * (Number(yPos.value) / 100);
-
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = `900 ${Math.round(size)}px system-ui, sans-serif`;
-
-      const upper = words.map(w => w.toUpperCase());
-      const spaceW = ctx.measureText(" ").width;
-      const widths = upper.map(w => ctx.measureText(w).width);
-      const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * (upper.length - 1);
-
-      let x = canvas.width / 2 - totalW / 2;
-      upper.forEach((w, idx) => {
-        const isAct = idx === activeIdx;
-        const cx = x + widths[idx] / 2;
-        ctx.save();
-        ctx.translate(cx, y);
-        if (isAct) ctx.scale(1.12, 1.12);
-        ctx.lineWidth = Math.max(4, size * 0.16);
-        ctx.strokeStyle = "rgba(0,0,0,0.92)";
-        ctx.strokeText(w, 0, 0);
-        ctx.fillStyle = isAct ? colorSelect.value : "#ffffff";
-        ctx.fillText(w, 0, 0);
-        ctx.restore();
-        x += widths[idx] + spaceW;
-      });
-      ctx.restore();
     }
+  }
+  const tex=facade();
+  walls.forEach((d,i)=>mesh(d,mat(COL[i],{map:tex,...(i===4&&{metalness:.6,roughness:.15})}),true));
+  mesh(roof,mat(0x9c8f7e),true);mesh(road,mat(0x34373c));mesh(path,mat(0xb5ab9a));
+  mesh(line,mat(0xeeeeee));mesh(sea,mat(0x1d5e7c,{metalness:.5,roughness:.15}));
+  const trees=els.filter(e=>e.type==='node'), m4=new THREE.Matrix4();
+  const crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2,1),mat(0x3f6b34),trees.length);
+  const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.3,3),mat(0x6b5138),trees.length);
+  trees.forEach((t,i)=>{const p=P(t);crown.setMatrixAt(i,m4.makeTranslation(p.x,4,p.y));trunk.setMatrixAt(i,m4.makeTranslation(p.x,1.5,p.y))});
+  crown.castShadow=true;S.add(crown,trunk);
+  reset();
+}
 
-    function loop() {
-      draw();
-      if (!video.paused && !video.ended) requestAnimationFrame(loop);
-    }
+// ---------- Ses ve kontrol ----------
+let ac,filt,osc,mode=0;
+function audio(){
+  if(ac)return ac.resume();
+  ac=new AudioContext();
+  const vol=new GainNode(ac,{gain:.08});vol.connect(ac.destination);
+  filt=new BiquadFilterNode(ac,{type:'lowpass'});filt.connect(vol);
+  osc=[['sawtooth',1],['square',.5],['sawtooth',1.01]].map(([type,m])=>{const o=new OscillatorNode(ac,{type});o.connect(filt);o.start();return[o,m]});
+}
+function horn(){for(const frequency of [400,500]){
+  const o=new OscillatorNode(ac,{type:'square',frequency});
+  o.connect(new GainNode(ac,{gain:.07})).connect(ac.destination);o.start();o.stop(ac.currentTime+.4);
+}}
+const reset=()=>C={...start,v:0,steer:0};
+const K={};
+function press(k){K[k]=true;audio();if(k==='KeyC')mode^=1;if(k==='KeyH')horn();if(k==='KeyR')reset()}
+addEventListener('keydown',e=>{if(!e.repeat)press(e.code);if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>K[e.code]=false);
+for(const b of document.querySelectorAll('button')){
+  b.onpointerdown=()=>press(b.dataset.k);
+  b.onpointerup=b.onpointerleave=b.onpointercancel=()=>K[b.dataset.k]=false;
+}
 
-    videoInput.onchange = () => {
-      const f = videoInput.files?.[0];
-      if (!f) return;
-      if (videoUrl) URL.revokeObjectURL(videoUrl);
-      videoUrl = URL.createObjectURL(f);
-      video.src = videoUrl;
-      video.onloadedmetadata = () => {
-        canvas.width = video.videoWidth || 1280;
-        canvas.height = video.videoHeight || 720;
-        draw();
-        playBtn.disabled = false;
-        recBtn.disabled = false;
-        setBadge("Video Hazır");
-        setLog(`Yüklendi: ${f.name}`);
-      };
-    };
+function collide(){
+  const x=Math.floor(C.x/25), z=Math.floor(C.z/25);
+  for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++)for(const [a,b] of grid.get(i+','+j)||[]){
+    const dx=b.x-a.x,dz=b.y-a.y,t=THREE.MathUtils.clamp(((C.x-a.x)*dx+(C.z-a.y)*dz)/(dx*dx+dz*dz||1),0,1);
+    const ex=C.x-a.x-dx*t,ez=C.z-a.y-dz*t,d=Math.hypot(ex,ez);
+    if(d>0&&d<1.5){C.x+=ex/d*(1.5-d);C.z+=ez/d*(1.5-d);C.v*=.9}
+  }
+}
 
-    playBtn.onclick = () => {
-      if (video.paused) { video.play(); loop(); } else { video.pause(); }
-    };
+// ---------- Döngü ----------
+const clock=new THREE.Clock(), TOPS=[50,90,135,180,230,300];
+R.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),.05);
+  const gas=K.KeyW||K.ArrowUp, brake=K.KeyS||K.ArrowDown;
+  let a=-.01*C.v-.0004*C.v*Math.abs(C.v);
+  if(gas)a+=C.v<0?12:9*Math.max(0,1-C.v/80);
+  if(brake)a+=C.v>.5?-13:-4;
+  if(K.Space)a-=Math.sign(C.v)*9;
+  C.v=Math.max(-9,C.v+a*dt);
+  if(!gas&&!brake&&Math.abs(C.v)<.4)C.v=0;
+  const want=(!!(K.KeyA||K.ArrowLeft)-!!(K.KeyD||K.ArrowRight))*.55/(1+Math.abs(C.v)/18);
+  C.steer+=(want-C.steer)*Math.min(1,dt*6);
+  const grip=(K.Space?16:11)/Math.max(1,Math.abs(C.v));
+  const yaw=THREE.MathUtils.clamp(C.v/2.65*Math.tan(C.steer)*(K.Space?1.6:1),-grip,grip);
+  C.h+=yaw*dt;C.x+=Math.sin(C.h)*C.v*dt;C.z+=Math.cos(C.h)*C.v*dt;
+  collide();
 
-    addLineBtn.onclick = () => {
-      const t = video.currentTime || 0;
-      lines.push({ start: t, end: t + 3, text: "Yeni altyazı" });
-      renderList();
-      draw();
-    };
+  car.position.set(C.x,0,C.z);car.rotation.y=C.h;
+  model.rotation.set(-a*.002,0,yaw*C.v*.003);
+  wheels.forEach((w,i)=>{w.rotation.x-=C.v*dt/.34;if(i<2)w.rotation.y=C.steer});
+  sw.rotation.z=-C.steer*4;
+  car.updateMatrixWorld();
+  cp.visible=!!mode;model.visible=!mode;
+  if(mode){
+    cam.position.copy(car.localToWorld(new V(.36,1.18,-.28)));
+    cam.lookAt(car.localToWorld(new V(.36,1.03,10)));
+  }else{
+    cam.position.lerp(new V(C.x-Math.sin(C.h)*7,2.8,C.z-Math.cos(C.h)*7),1-Math.exp(-dt*10));
+    cam.lookAt(C.x,1,C.z);
+  }
+  cam.fov=62+Math.abs(C.v)*.25;cam.updateProjectionMatrix();
+  sun.target.position.copy(car.position);
+  sun.position.copy(car.position).addScaledVector(sunDir,250);
+  sky.position.copy(cam.position);
 
-    recBtn.onclick = () => {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        setLog("Bu tarayıcı Web Speech API desteklemiyor. Chrome/Edge dene veya .SRT yükle.");
-        return;
-      }
-      recognition = new SR();
-      recognition.lang = langSelect.value;
-      recognition.continuous = true;
-      recognition.interimResults = false;
-      liveStart = video.currentTime || 0;
+  const kmh=Math.abs(C.v)*3.6;let g=TOPS.findIndex(t=>kmh<t);if(g<0)g=5;
+  const lo=g?TOPS[g-1]:0, rpm=(g?3500:1000)+(g?3500:6000)*(kmh-lo)/(TOPS[g]-lo);
+  if(ac){
+    osc.forEach(([o,m])=>o.frequency.setTargetAtTime(rpm/30*m,ac.currentTime,.05));
+    filt.frequency.value=250+rpm/6+(gas?700:0);
+  }
+  spd.textContent=Math.round(kmh);
+  gear.textContent='km/h, vites '+(C.v<0?'R':g+1);
+  R.render(S,cam);
+});
 
-      recognition.onresult = (ev) => {
-        const res = ev.results[ev.results.length - 1];
-        const text = res[0]?.transcript?.trim();
-        if (!text) return;
-        const end = Math.max(liveStart + 1.5, video.currentTime || liveStart + 2.5);
-        lines.push({ start: liveStart, end, text });
-        liveStart = end;
-        renderList();
-        draw();
-      };
-      recognition.onerror = (e) => setLog("Tanıma hatası: " + e.error);
-      recognition.start();
-      video.play();
-      loop();
-      recBtn.classList.add("hidden");
-      stopRecBtn.classList.remove("hidden");
-      setBadge("Dinleniyor");
-    };
-
-    stopRecBtn.onclick = () => {
-      if (recognition) recognition.stop();
-      video.pause();
-      stopRecBtn.classList.add("hidden");
-      recBtn.classList.remove("hidden");
-      setBadge("Durduruldu");
-    };
-
-    function download(name, content) {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
-      a.download = name;
-      a.click();
-    }
-
-    function fmtSrt(sec) {
-      const ms = Math.floor((sec % 1) * 1000);
-      const t = Math.floor(sec);
-      const h = String(Math.floor(t / 3600)).padStart(2, "0");
-      const m = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
-      const s = String(t % 60).padStart(2, "0");
-      return `${h}:${m}:${s},${String(ms).padStart(3, "0")}`;
-    }
-
-    exportSrtBtn.onclick = () => {
-      const out = lines.map((l, i) => `${i + 1}\n${fmtSrt(l.start)} --> ${fmtSrt(l.end)}\n${l.text}\n`).join("\n");
-      download("altyazi.srt", out);
-    };
-
-    function fmtAss(sec) {
-      const cs = Math.floor((sec % 1) * 100);
-      const t = Math.floor(sec);
-      const h = Math.floor(t / 3600);
-      const m = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
-      const s = String(t % 60).padStart(2, "0");
-      return `${h}:${m}:${s}.${String(cs).padStart(2, "0")}`;
-    }
-
-    exportAssBtn.onclick = () => {
-      const hdr = "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Alignment, MarginV\nStyle: Default,Arial,72,&H00FFFFFF,&H00000000,&H80000000,-1,2,200\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n";
-      const body = lines.map(l => `Dialogue: 0,${fmtAss(l.start)},${fmtAss(l.end)},Default,,0,0,0,,${l.text.toUpperCase()}`).join("\n");
-      download("altyazi.ass", hdr + body);
-    };
-
-    srtInput.onchange = async () => {
-      const f = srtInput.files?.[0];
-      if (!f) return;
-      const txt = await f.text();
-      const toSec = (t) => {
-        const [h, m, r] = t.split(":");
-        const [s, ms] = r.split(",");
-        return +h * 3600 + +m * 60 + +s + (+ms || 0) / 1000;
-      };
-      lines = txt.replace(/\r/g, "").split(/\n\n+/).map(b => {
-        const ls = b.split("\n").filter(Boolean);
-        const tl = ls.find(x => x.includes("-->"));
-        if (!tl) return null;
-        const [a, c] = tl.split("-->").map(x => x.trim());
-        return { start: toSec(a), end: toSec(c), text: ls.slice(ls.indexOf(tl) + 1).join(" ") };
-      }).filter(Boolean);
-      renderList();
-      draw();
-    };
-
-    [colorSelect, fontSize, yPos].forEach(el => el.oninput = draw);
-  </script>
-</body>
+getMap().then(els=>{build(els);msg.textContent='W/S gaz-fren, A/D direksiyon, Boşluk el freni, C kamera, H korna, R başa dön'})
+  .catch(()=>msg.textContent='Harita indirilemedi. İnternet bağlantını kontrol edip birkaç dakika sonra sayfayı yenile.');
+</script>
 </html>
