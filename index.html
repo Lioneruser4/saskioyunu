@@ -7,17 +7,28 @@
 body{margin:0;overflow:hidden;font:14px system-ui,sans-serif;color:#fff;background:#000;touch-action:none;user-select:none;text-shadow:0 1px 4px #000}
 div{position:fixed}
 #msg{top:12px;left:16px;right:16px}
-#hud{left:16px;bottom:16px}
+#hud{left:16px;top:36px}
 #hud b{display:block;font-size:56px;line-height:1}
 #t{right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,58px);gap:6px}
 button{height:52px;border:0;border-radius:12px;background:#0008;color:#fff;font-size:20px;touch-action:none}
+[hidden]{display:none!important}
+#top{top:8px;right:8px;display:flex;gap:6px}#top button{height:40px;font-size:15px}
+#wheel{left:20px;bottom:14px;width:150px;height:150px;box-sizing:border-box;border-radius:50%;border:16px solid #111d;background:linear-gradient(#0000 43%,#111d 43% 58%,#0000 58%);touch-action:none}
+#joy{left:24px;bottom:20px;width:130px;height:130px;border-radius:50%;background:#0007;touch-action:none}
+#joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffb}
+#lr{left:16px;bottom:20px;display:flex;gap:10px}#lr button{width:78px;height:78px}
+#ped{right:14px;bottom:14px;display:flex;gap:10px;align-items:flex-end}#ped button{width:68px;height:68px}
+#ped button:last-child{height:130px;background:#0a7c}
+#rot{inset:0;display:none;place-items:center;background:#000e;font-size:24px;z-index:9}
+@media(orientation:portrait) and (pointer:coarse){#rot{display:grid}}
 </style>
 <div id="msg">Bakü haritası indiriliyor, biraz sürebilir…</div>
 <div id="hud"><b id="spd">0</b><span id="gear"></span><br><small>Harita © OpenStreetMap, model: vicent091036</small></div>
-<div id="t">
-<button data-k="KeyC">📷</button><button data-k="KeyW">▲</button><button data-k="KeyH">📢</button>
-<button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button>
-</div>
+<div id="top"><button id="mode"></button><button data-k="KeyC">📷</button><button data-k="KeyH">📢</button><button data-k="KeyR">↺</button><button data-k="full">⛶</button></div>
+<div id="wheel"></div><div id="joy"><i></i></div>
+<div id="lr"><button data-k="KeyA">◀</button><button data-k="KeyD">▶</button></div>
+<div id="ped"><button data-k="Space">El freni</button><button data-k="KeyS">Fren</button><button data-k="KeyW">Gaz</button></div>
+<div id="rot">Telefonu yan çevir</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -120,24 +131,37 @@ function mesh(d,m,cast=false){
   g.computeVertexNormals();
   const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;S.add(o);
 }
-function facade(){
+function facade(k){
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
-  g.fillStyle='#fff';g.fillRect(0,0,256,256);
-  for(let y=0;y<4;y++){
-    g.fillStyle='#b9b0a0';g.fillRect(0,y*64+60,256,4);
-    for(let x=0;x<4;x++){
-      g.fillStyle='#e8e0d0';g.fillRect(x*64+14,y*64+8,36,48);
-      g.fillStyle='#34495e';g.fillRect(x*64+18,y*64+12,28,40);
-      g.fillStyle='#8fabc4';g.fillRect(x*64+18,y*64+12,28,12);
-    }
+  const box=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  box('#fff',0,0,256,256);
+  if(k===3)for(let x=0;x<256;x+=128){box('#5a4a38',x+10,60,108,196);box('#7fa3b8',x+18,90,92,166);box(x?'#7c2230':'#1f4d43',x+6,60,116,30);box('#3a2f25',x+62,90,4,166)}
+  else for(let y=0;y<256;y+=64)for(let x=0;x<256;x+=64){
+    if(k===2){box('#3f6d8c',x+2,y+2,60,60);box('#9cc3da',x+2,y+2,60,18);continue}
+    box('#d9d0bd',x+14,y+5,36,55);box('#2c3e50',x+19,y+19,26,37);
+    if(k===0){g.beginPath();g.arc(x+32,y+20,13,Math.PI,0);g.fill()}
+    box('#7f9db5',x+19,y+22,26,8);box('#d9d0bd',x+31,y+8,2,48);
+    if(k===1){box('#5d554a',x+8,y+45,48,3);for(let i=10;i<56;i+=6)box('#5d554a',x+i,y+45,2,14);box('#eee6d4',x+6,y+58,52,6)}
   }
-  const t=new THREE.CanvasTexture(c);
-  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function deco(trim,base,a,b,h,sg,id){
+  const l=a.distanceTo(b);if(l<1)return;
+  const tx=(b.x-a.x)/l,tz=(b.y-a.y)/l,nx=tz*sg,nz=-tx*sg,f=Math.min(4.2,h);
+  const at=(s,o,y,u=0,v=0)=>[a.x+tx*s+nx*o,y,a.y+tz*s+nz*o,u,v];
+  const band=(d,s,e,o,y,z)=>quad(d,at(s,o,y,s/6,0),at(e,o,y,e/6,0),at(e,o,z,e/6,1),at(s,o,z,s/6,1));
+  const ledge=(y,o)=>quad(trim,at(0,0,y),at(l,0,y),at(l,o,y),at(0,o,y));
+  band(base,0,l,.12,0,f);ledge(f,.4);
+  band(trim,0,l,.55,h-.5,h+.1);ledge(h-.5,.55);ledge(h+.1,.55);band(trim,0,l,.05,h,h+1);
+  if(h<30&&id%3===0)for(let s=.4;s<l;s+=7){
+    band(trim,s-.3,s+.3,.25,f,h-.5);
+    for(const k of [s-.3,s+.3])quad(trim,at(k,0,f),at(k,.25,f),at(k,.25,h-.5),at(k,0,h-.5));
+  }
 }
 function build(els){
   const COL=[0xd9c39b,0xc9ae86,0xe8decb,0xb7a186,0x8fb4d4];
   const WIDTH={motorway:14,trunk:14,primary:13,secondary:11,tertiary:9,residential:7,unclassified:7,living_street:6,service:4};
-  const walls=COL.map(data), roof=data(), road=data(), path=data(), line=data(), sea=data();
+  const trim=data(), base=data(), walls=COL.map(data), roof=data(), road=data(), path=data(), line=data(), sea=data();
   let best=1e9;
   for(const e of els){
     if(e.type==='node')continue;
@@ -150,7 +174,7 @@ function build(els){
         const d=walls[h>40?4:e.id%4];let s=0;
         for(let i=1;i<p.length;i++){
           const a=p[i-1],b=p[i],u=s/12,u2=(s+=a.distanceTo(b))/12,v=h/13.2;
-          quad(d,[a.x,0,a.y,u,0],[b.x,0,b.y,u2,0],[b.x,h,b.y,u2,v],[a.x,h,a.y,u,v]);addWall(a,b);
+          quad(d,[a.x,0,a.y,u,0],[b.x,0,b.y,u2,0],[b.x,h,b.y,u2,v],[a.x,h,a.y,u,v]);addWall(a,b);deco(trim,base,a,b,h,Math.sign(THREE.ShapeUtils.area(p)),e.id);
         }
         if(p.length>3&&p[0].equals(p.at(-1))){
           const q=p.slice(0,-1);
@@ -170,14 +194,16 @@ function build(els){
           const l=a.distanceTo(b),dir=b.clone().sub(a).normalize();
           for(let s=0;s+3<l;s+=9)strip(line,a.clone().addScaledVector(dir,s),a.clone().addScaledVector(dir,s+3),.16,.16);
         }
+        if(rw&&p.length>1)lanes.push({p,w,one:t.oneway==='yes'});
         if(rw&&/Neft/i.test(t.name))for(let i=0;i<p.length-1;i++)if(p[i].length()<best){
           best=p[i].length();start={x:p[i].x,z:p[i].y,h:Math.atan2(p[i+1].x-p[i].x,p[i+1].y-p[i].y)};
         }
       }
     }
   }
-  const tex=facade();
-  walls.forEach((d,i)=>mesh(d,mat(COL[i],{map:tex,...(i===4&&{metalness:.6,roughness:.15})}),true));
+  const tex=[0,1,2,3].map(facade);
+  mesh(trim,mat(0xefe4cc));mesh(base,mat(0xd8c4a0,{map:tex[3]}));
+  walls.forEach((d,i)=>mesh(d,mat(COL[i],{map:tex[i===4?2:i%2],...(i===4&&{metalness:.6,roughness:.15})}),true));
   mesh(roof,mat(0x9c8f7e),true);mesh(road,mat(0x34373c));mesh(path,mat(0xb5ab9a));
   mesh(line,mat(0xeeeeee));mesh(sea,mat(0x1d5e7c,{metalness:.5,roughness:.15}));
   const trees=els.filter(e=>e.type==='node'), m4=new THREE.Matrix4();
@@ -189,7 +215,7 @@ function build(els){
 }
 
 // ---------- Ses ve kontrol ----------
-let ac,filt,osc,mode=0;
+let ac,filt,osc,mode=0,ctl=0,camH=Math.PI/2,tilt=0,wa=0,last=0;
 function audio(){
   if(ac)return ac.resume();
   ac=new AudioContext();
@@ -197,18 +223,60 @@ function audio(){
   filt=new BiquadFilterNode(ac,{type:'lowpass'});filt.connect(vol);
   osc=[['sawtooth',1],['square',.5],['sawtooth',1.01]].map(([type,m])=>{const o=new OscillatorNode(ac,{type});o.connect(filt);o.start();return[o,m]});
 }
-function horn(){for(const frequency of [400,500]){
-  const o=new OscillatorNode(ac,{type:'square',frequency});
-  o.connect(new GainNode(ac,{gain:.07})).connect(ac.destination);o.start();o.stop(ac.currentTime+.4);
-}}
-const reset=()=>C={...start,v:0,steer:0};
-const K={};
-function press(k){K[k]=true;audio();if(k==='KeyC')mode^=1;if(k==='KeyH')horn();if(k==='KeyR')reset()}
+function horn(){for(const frequency of [400,500]){const o=new OscillatorNode(ac,{type:'square',frequency});o.connect(new GainNode(ac,{gain:.07})).connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}}
+const reset=()=>{C={...start,v:0,vl:0,steer:0};camH=C.h};
+const K={},axis={x:0,y:0},$=q=>document.querySelector(q),clamp=THREE.MathUtils.clamp;
+function press(k){audio();K[k]=true;if(k==='KeyC')mode^=1;if(k==='KeyH')horn();if(k==='KeyR')reset();
+  if(k==='full')document.documentElement.requestFullscreen?.().then(()=>screen.orientation.lock?.('landscape')).catch(()=>{})}
 addEventListener('keydown',e=>{if(!e.repeat)press(e.code);if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>K[e.code]=false);
-for(const b of document.querySelectorAll('button')){
+for(const b of document.querySelectorAll('button[data-k]')){
   b.onpointerdown=()=>press(b.dataset.k);
   b.onpointerup=b.onpointerleave=b.onpointercancel=()=>K[b.dataset.k]=false;
+}
+addEventListener('deviceorientation',e=>{if(e.beta==null)return;const a=screen.orientation?.angle??window.orientation??90;tilt=clamp((a===90?-e.beta:e.beta)/28,-1,1)});
+const drag=(el,move,end)=>{el.onpointerdown=e=>{audio();el.setPointerCapture(e.pointerId);move(e,true)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))move(e)};el.onpointerup=el.onpointercancel=end};
+const turn=()=>{axis.x=-wa/2.1;$('#wheel').style.transform=`rotate(${wa}rad)`};
+drag($('#wheel'),(e,first)=>{const r=$('#wheel').getBoundingClientRect(),a=Math.atan2(e.clientY-r.y-r.height/2,e.clientX-r.x-r.width/2);
+  if(!first)wa=clamp(wa+Math.atan2(Math.sin(a-last),Math.cos(a-last)),-2.1,2.1);last=a;turn()},()=>{wa=0;turn()});
+drag($('#joy'),e=>{const r=$('#joy').getBoundingClientRect();let x=(e.clientX-r.x)/r.width*2-1,y=(e.clientY-r.y)/r.height*2-1;const l=Math.max(1,Math.hypot(x,y));x/=l;y/=l;
+  axis.x=-x;axis.y=-y;$('#joy i').style.transform=`translate(${x*40}px,${y*40}px)`},()=>{axis.x=axis.y=0;$('#joy i').style.transform=''});
+function setCtl(i){ctl=i;axis.x=axis.y=0;$('#mode').textContent='🎮 '+['Direksiyon','Joystick','Jiroskop','Butonlar'][i];$('#wheel').hidden=i!==0;$('#joy').hidden=i!==1;$('#lr').hidden=i!==3}
+$('#mode').onclick=async()=>{audio();const i=(ctl+1)%4;if(i===2)await window.DeviceOrientationEvent?.requestPermission?.().catch(()=>{});setCtl(i)};
+setCtl(0);
+
+// ---------- Trafik ----------
+const lanes=[],npcs=[],chrome=mat(0xcccccc,{metalness:1,roughness:.25});
+function npcCar(color,bus){
+  const g=new THREE.Group(),body=new THREE.MeshPhysicalMaterial({color,metalness:.6,roughness:.3,clearcoat:1}),glass=mat(0x1b2733,{metalness:.9,roughness:.1});
+  const ext=(pts,w,m)=>{const geo=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(q=>new V2(...q))),{depth:w-.24,bevelThickness:.12,bevelSize:.1,bevelSegments:4}).translate(0,0,.12-w/2).rotateY(-Math.PI/2);const o=new THREE.Mesh(geo,m);o.castShadow=true;g.add(o)};
+  if(bus){ext([[-5.5,.5],[5.5,.5],[5.6,1.5],[5.4,3.1],[-5.5,3.1]],2.5,body);ext([[-5,1.7],[5.52,1.7],[5.4,2.7],[-5,2.7]],2.54,glass)}
+  else{ext([[-2.2,.35],[2.2,.35],[2.25,.7],[1.2,.95],[-1.6,1.02],[-2.25,.9]],1.85,body);ext([[-1.5,.98],[1,.94],[.35,1.42],[-.85,1.45]],1.62,glass);ext([[-.9,1.43],[.38,1.4],[.2,1.52],[-.8,1.54]],1.55,body)}
+  const put=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o)};
+  const tyre=new THREE.CylinderGeometry(.36,.36,.26,24).rotateZ(Math.PI/2),rim=new THREE.CylinderGeometry(.22,.22,.28,10).rotateZ(Math.PI/2);
+  const lamp=new THREE.BoxGeometry(.38,.14,.08),front=new THREE.MeshBasicMaterial({color:0xfff3c4}),rear=new THREE.MeshBasicMaterial({color:0xd01010});
+  const L=bus?3.8:1.4,W=bus?1.15:.85,end=bus?5.64:2.3;
+  for(const x of[-W,W]){for(const z of[-L,L]){put(tyre,dark,x,.36,z);put(rim,chrome,x,.36,z)}put(lamp,front,x*.7,.72,end);put(lamp,rear,x*.7,.78,-end)}
+  g.visible=false;S.add(g);return g;
+}
+for(let i=0;i<22;i++)npcs.push({m:npcCar([0xf2f2f2,0x15161a,0x8a9099,0x1e4fa3,0x5b2a86,0xb3202a][i%6],i%9===8),v:7+Math.random()*7});
+function traffic(dt){
+  for(const n of npcs){
+    if(!n.p){
+      const near=lanes.filter(r=>{const d=Math.hypot(r.p[0].x-C.x,r.p[0].y-C.z);return d>35&&d<350});
+      if(!near.length)continue;
+      const r=near[Math.random()*near.length|0];
+      Object.assign(n,{p:!r.one&&Math.random()<.5?[...r.p].reverse():r.p,off:r.w/4,i:0,s:0});
+    }
+    const a=n.p[n.i],b=n.p[n.i+1],l=a.distanceTo(b)||1,tx=(b.x-a.x)/l,tz=(b.y-a.y)/l,pos=n.m.position;
+    let dx=C.x-pos.x,dz=C.z-pos.z,d=Math.hypot(dx,dz);
+    if(!(d<12&&dx*tx+dz*tz>0))n.s+=n.v*dt;
+    pos.set(a.x+tx*n.s-tz*n.off,0,a.y+tz*n.s+tx*n.off);n.m.rotation.y=Math.atan2(tx,tz);n.m.visible=true;
+    dx=C.x-pos.x;dz=C.z-pos.z;d=Math.hypot(dx,dz);
+    if(d>0&&d<2.8){C.x+=dx/d*(2.8-d);C.z+=dz/d*(2.8-d);C.v*=.8}
+    if(n.s>l){n.s=0;n.i++}
+    if(n.i>=n.p.length-1||d>450){n.p=null;n.m.visible=false}
+  }
 }
 
 function collide(){
@@ -223,51 +291,44 @@ function collide(){
 // ---------- Döngü ----------
 const clock=new THREE.Clock(), TOPS=[50,90,135,180,230,300];
 R.setAnimationLoop(()=>{
-  const dt=Math.min(clock.getDelta(),.05);
-  const gas=K.KeyW||K.ArrowUp, brake=K.KeyS||K.ArrowDown;
-  let a=-.01*C.v-.0004*C.v*Math.abs(C.v);
-  if(gas)a+=C.v<0?12:9*Math.max(0,1-C.v/80);
-  if(brake)a+=C.v>.5?-13:-4;
-  if(K.Space)a-=Math.sign(C.v)*9;
-  C.v=Math.max(-9,C.v+a*dt);
-  if(!gas&&!brake&&Math.abs(C.v)<.4)C.v=0;
-  const want=(!!(K.KeyA||K.ArrowLeft)-!!(K.KeyD||K.ArrowRight))*.55/(1+Math.abs(C.v)/18);
-  C.steer+=(want-C.steer)*Math.min(1,dt*6);
-  const grip=(K.Space?16:11)/Math.max(1,Math.abs(C.v));
-  const yaw=THREE.MathUtils.clamp(C.v/2.65*Math.tan(C.steer)*(K.Space?1.6:1),-grip,grip);
-  C.h+=yaw*dt;C.x+=Math.sin(C.h)*C.v*dt;C.z+=Math.cos(C.h)*C.v*dt;
-  collide();
+  const dt=Math.min(clock.getDelta(),.05),hand=K.Space;
+  const gas=K.KeyW||K.ArrowUp?1:ctl===1?Math.max(0,axis.y):0;
+  const brake=K.KeyS||K.ArrowDown?1:ctl===1?Math.max(0,-axis.y-.3):0;
+  let st=!!(K.KeyA||K.ArrowLeft)-!!(K.KeyD||K.ArrowRight);
+  if(!st)st=ctl===2?tilt:axis.x;
+  C.steer+=(st*.6/(1+Math.abs(C.v)/16)-C.steer)*Math.min(1,dt*(ctl===3?5:10));
+  let v=C.v,a=-.008*v-.00035*v*Math.abs(v);
+  if(gas)a+=gas*(v<0?12:11*Math.max(0,1-(v/82)**2));
+  if(brake)a+=brake*(v>.5?-16:-4);
+  if(hand)a-=Math.sign(v)*7;
+  v=Math.max(-9,v+a*dt);if(!gas&&!brake&&Math.abs(v)<.4)v=0;
+  const grip=(hand?18:12)/Math.max(1,Math.abs(v));
+  const yaw=clamp(v/2.65*Math.tan(C.steer)*(hand?1.5:1),-grip,grip);
+  C.h+=yaw*dt;C.v=v;
+  C.vl=((C.vl||0)-yaw*v*dt*(hand?.8:.3))*Math.exp(-dt*(hand?1.5:7));
+  C.x+=(Math.sin(C.h)*v+Math.cos(C.h)*C.vl)*dt;C.z+=(Math.cos(C.h)*v-Math.sin(C.h)*C.vl)*dt;
+  collide();traffic(dt);
 
   car.position.set(C.x,0,C.z);car.rotation.y=C.h;
-  model.rotation.set(-a*.002,0,yaw*C.v*.003);
-  wheels.forEach((w,i)=>{w.rotation.x-=C.v*dt/.34;if(i<2)w.rotation.y=C.steer});
+  model.rotation.set(-a*.002,0,yaw*v*.0035);
+  wheels.forEach((w,i)=>{w.rotation.x-=v*dt/.34;if(i<2)w.rotation.y=C.steer});
   sw.rotation.z=-C.steer*4;
-  car.updateMatrixWorld();
-  cp.visible=!!mode;model.visible=!mode;
-  if(mode){
-    cam.position.copy(car.localToWorld(new V(.36,1.18,-.28)));
-    cam.lookAt(car.localToWorld(new V(.36,1.03,10)));
-  }else{
-    cam.position.lerp(new V(C.x-Math.sin(C.h)*7,2.8,C.z-Math.cos(C.h)*7),1-Math.exp(-dt*10));
-    cam.lookAt(C.x,1,C.z);
-  }
-  cam.fov=62+Math.abs(C.v)*.25;cam.updateProjectionMatrix();
-  sun.target.position.copy(car.position);
-  sun.position.copy(car.position).addScaledVector(sunDir,250);
+  car.updateMatrixWorld();cp.visible=!!mode;model.visible=!mode;
+  camH+=Math.atan2(Math.sin(C.h-camH),Math.cos(C.h-camH))*Math.min(1,dt*5);
+  if(mode){cam.position.copy(car.localToWorld(new V(.36,1.18,-.28)));cam.lookAt(car.localToWorld(new V(.36+C.steer*3,1.03,10)))}
+  else{cam.position.set(C.x-Math.sin(camH)*6.5,2.5,C.z-Math.cos(camH)*6.5);cam.lookAt(C.x,.9,C.z)}
+  cam.fov=(mode?70:58)+Math.abs(v)*.3;cam.updateProjectionMatrix();
+  sun.target.position.copy(car.position);sun.position.copy(car.position).addScaledVector(sunDir,250);
   sky.position.copy(cam.position);
 
-  const kmh=Math.abs(C.v)*3.6;let g=TOPS.findIndex(t=>kmh<t);if(g<0)g=5;
-  const lo=g?TOPS[g-1]:0, rpm=(g?3500:1000)+(g?3500:6000)*(kmh-lo)/(TOPS[g]-lo);
-  if(ac){
-    osc.forEach(([o,m])=>o.frequency.setTargetAtTime(rpm/30*m,ac.currentTime,.05));
-    filt.frequency.value=250+rpm/6+(gas?700:0);
-  }
-  spd.textContent=Math.round(kmh);
-  gear.textContent='km/h, vites '+(C.v<0?'R':g+1);
+  const kmh=Math.abs(v)*3.6;let g=TOPS.findIndex(t=>kmh<t);if(g<0)g=5;
+  const lo=g?TOPS[g-1]:0,rpm=(g?3500:1000)+(g?3500:6000)*(kmh-lo)/(TOPS[g]-lo);
+  if(ac){osc.forEach(([o,m])=>o.frequency.setTargetAtTime(rpm/30*m,ac.currentTime,.05));filt.frequency.value=250+rpm/6+gas*700}
+  spd.textContent=Math.round(kmh);gear.textContent='km/h, vites '+(v<0?'R':g+1);
   R.render(S,cam);
 });
 
-getMap().then(els=>{build(els);msg.textContent='W/S gaz-fren, A/D direksiyon, Boşluk el freni, C kamera, H korna, R başa dön'})
+getMap().then(els=>{build(els);msg.textContent=''})
   .catch(()=>msg.textContent='Harita indirilemedi. İnternet bağlantını kontrol edip birkaç dakika sonra sayfayı yenile.');
 </script>
 </html>
